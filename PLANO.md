@@ -531,6 +531,14 @@ git. Ideia: vídeo do MagmaDev (YouTube CZ1IU-SkgTE,
     comparar com o `main` se faz em cópia exportada do commit.
   - `wobble`: isentar toda volta da linha o deixou cego a dente de serra. Só a volta isolada, a
     ponta de uma curva, fica isenta.
+- Erros fora da família `ai_draw.errors` (04/12, escolha do Mateus entre as pendências). O traço
+  liso levantava `math domain error` num ponto no meio de um trecho reto: as duas normais saem
+  2e-16 além de paralelas e `1 - cos²` fica abaixo de 0. Numa linha que cruza a si mesma, uma
+  corrida anda para trás entre diagonais que seguem em frente, e o `_soften` pedia a ela um passo
+  que ela não tem (`list.remove`). Antes, o `steps.py` (400 de 400 linhas) foi dividido: a
+  suavização em `pixel/soften.py`, a classe das corridas em `pixel/runs.py`. Em 3.758 formas,
+  linha e `fill` iguais aos de antes, menos as 2 que quebravam; em 20.000 polilinhas que se
+  cruzam, nenhum erro (2 antes).
 
 ## Próximo passo
 
@@ -611,12 +619,12 @@ Pendente da ordenação por inflexão (06/11):
   inteiro, e há outra fonte de assimetria, igual no `main`: com o gerador da auditoria (feito pela
   descrição da revisão; a ordem das chamadas não ficou registrada), a flor 50 da semente 310 em
   grade de 0,1 (391 pontos) já sai assimétrica antes de `even_out_steps`;
-- limite de linhas: `steps.py` com 400 de 400, `line.py` com 398, `test_line.py` com 397 e
-  `test_thin.py` com 399. A regra do empate e o lugar do teste de grade de 0,1 já foram escolhidos
-  por caber; a próxima correção nesses arquivos pede dividi-los antes, num `refactor:` próprio.
+- limite de linhas: `line.py` com 398 de 400, `test_line.py` com 397 e `test_thin.py` com 399.
+  A regra do empate e o lugar do teste de grade de 0,1 já foram escolhidos por caber; a próxima
+  correção nesses arquivos pede dividi-los antes, num `refactor:` próprio, como o `steps.py` em
+  04/12 (`runs.py` e `soften.py`).
 
 Pendente da revisão de 04/11:
-- `math domain error` em `smooth/stroke.py:109`, fora da família `ai_draw.errors`;
 - a linha do meio sai da forma em 13 de 656 cúbicas finas, até 2,4 px, igual no `main`;
 - `_ring` não cancela contorno que passa duas vezes pelo menor ponto;
 - a regra do commit: `refactor:` passa trocando `is True` por `is False` ou `in` por `not in`;
@@ -646,8 +654,6 @@ Pendente da revisão de 04/11:
   abertas, como manda a regra, com mais L: decisão do Mateus;
 - a fixture `exported_git_dir` roda `git init` antes de limpar o ambiente;
 - a promessa do README falha em arco fino acima de 180° e em U fino;
-- `ValueError` puro de `list.remove` em `steps._no_new_swing`: polígonos que cruzam a si mesmos
-  derrubam `contour_line`, `stroke` e `fill`, igual no `main`, fora da família `ai_draw.errors`;
 - custo: forma fina muito maior que o canvas (4 s), 1.600 contornos finos diagonais (2,7 s),
   estrela de 4.000 vértices (2,2 s); 9 mutantes sobreviventes da auditoria, reavaliar;
 - decisão do Mateus: partícula sem comprimento, como `rect(3.2, 3.2, 0.05, 0.05)`, pinta 1 pixel;
