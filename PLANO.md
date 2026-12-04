@@ -407,11 +407,91 @@ git. Ideia: vídeo do MagmaDev (YouTube CZ1IU-SkgTE,
   elipses do perfil `explore` passam. Um 2, 1, 2 ao longo da linha continua contando.
 - Revisão final de `fill` (06/11, 42.344 cenas de formas soltas contra o `main`): nenhuma regressão
   grave; distância cruzando 1,2 px piorou em 7 e melhorou em 1.038, nenhuma forma sumiu, chamadas
-  sem contorno fino idênticas. Pegou dois defeitos, corrigidos: a leitura das paredes listava toda
+  sem contorno fino idênticas (de novo em 07/11, depois da ordenação por inflexão: 1.000 formas
+  sem contorno fino, `fill` igual ao `main` célula a célula; o traço de 2 e 3 px muda nas curvas
+  que mudam de giro, como a linha). Pegou dois defeitos, corrigidos: a leitura das paredes listava toda
   célula de toda forma (`rect` de 1000 px de 6 para 220 ms, `MemoryError` em forma muito larga), e
   uma forma ao lado de um anel estreito contava como parede dele.
-- Trava da ordenação (06/11, decisão do Mateus): `steps._sort_curves` trata um trecho que curva
-  para os dois lados como uma curva só, e nas curvas finas em S a linha saía limpa e fora do lugar;
+- Ordenação por inflexão (06/11): `steps._sort_curves` tratava um trecho que curva para os dois
+  lados como uma curva só. Agora `geometry/turns.py` acha onde o caminho inverte o giro, e o bloco
+  de degraus se divide ali, cada lado com a sua ordem. O corte cai numa diagonal, para nenhum degrau
+  ficar de fora, e é escolhido pelas células, para não depender do sentido: uma perna de ida e
+  volta cortando cada uma de um lado dobrava a linha (L de 9 para 59). Segurar o degrau também para
+  o `_soften`, a primeira tentativa, trocava distância por degrau brusco. Novo detector
+  `stray_cells`, única medida que vê esse erro: a linha sai limpa, no lugar errado. Contra o `main`,
+  em 400 curvas em S, células acima de 1 px de 11.994 para 118, pior caso de 13,9 para 1,73,
+  `abrupt_steps` de 716 para 301, `wobble` de 33 para 27, L 0. Em 200 ondas, de 2.530 para 5, pior
+  caso de 3,79 para 1,08, `abrupt_steps` de 233 para 102, `wobble` de 221 para 210, L de 7 para 10.
+  Em `line`, elipses, círculos, arcos e polígonos: pixel a pixel iguais. No `fill` fino, não: 9 de
+  300 arcos mudam, com `wobble` de 59 para 57. A trava do `fill` e o parâmetro `sort_curves` saíram,
+  por decisão do Mateus (ver 07/11): em 400 contornos finos, `wobble` de 384 para 42, L igual, pior caso de 1,64
+  para 1,51; o preço é acima de 1 px de 91 para 111, em arcos que a trava desordenava.
+- Inflexão falsa e costura (07/11, achados da revisão, correção autorizada pelo Mateus). O sinal do
+  giro, lido ponto a ponto, muda à toa em coordenada arredondada: um círculo de raio 40 com uma casa
+  decimal vinha cheio de inflexões, cada corte com o seu `wobble`. Agora uma curva só conta se sai
+  0,25 px da corda entre as suas pontas; a menor abaixo disso se junta às vizinhas, uma por vez, e o
+  giro contrário só conta do lado para onde gira. Em 120 círculos de uma casa decimal, `wobble` de
+  2.546 para 0, e arco fino de 99 para 57 (`main` 59). A costura: a linha fechada se refaz a partir
+  da partida, e degraus que trocavam de lugar através dela levavam o resto da linha junto
+  (`bean63`, 19,39 px). A partida agora cai numa corrida fora de qualquer curva: nas 500 flores, pior
+  caso de 22,42 para 5,62; em 150 elipses giradas lidas de 8 partidas, as que mudam com a partida
+  de 83 para 0, pior caso de 7,31 para 1,21. Círculo, elipse, arco, cúbica de um sentido e polígono
+  convexo: células iguais ao `main`. O preço do limiar: cúbicas de 2,62 para 3,09 px e senos de 1,20
+  para 1,70, onde a última curva da ponta é pequena demais para contar. O arredondamento em
+  `turns._way` fica: sem ele, 30 de 10.020 formas mudam, porque a junção de uma onda move o corte.
+- Decisões do Mateus sobre a revisão (07/11). A trava fica fora. Em 300 cúbicas finas de um sentido,
+  `main` e sem trava: pior caso de 1,44 para 1,90 px, acima de 1 px de 38 para 122, `wobble` de 200
+  para 29 (a trava sobre o código novo daria 1,44, 38 e 193). Em 400 contornos finos: 1,64 para
+  1,51, de 91 para 111, `wobble` de 384 para 42 (com a trava, 1,64, 100 e 75). O `stray_cells` passa
+  de 1,0 para 1,5 px: a 1,0 ele contava os círculos limpos, e a causa é ordenar, não o `_soften`.
+  Na bancada, círculos de 48 para 0, curvas em S de 1 para 0. As curvas em S ganham teto de 3 px,
+  sem mexer no `_soften`; a medida está nas pendências abaixo.
+- Correções da auditoria (07/11, autorizadas pelo Mateus). Espelho: o lado do corte, na corrida
+  da dobra, ia pela ordem das coordenadas das células, que o espelho inverte; agora vai para a
+  ponta da corrida mais perto do lugar da inflexão no caminho, e o pixel que marca a dobra é o
+  mais perto desse lugar. Sentido: a barriga é arredondada como o giro, o empate vai pelo
+  comprimento da corda, e as curvas que ainda empatam saem juntas; uma sequência par de vizinhas
+  empatadas fica com o corte do meio. Custo: `_shown` usa fila de prioridade sobre uma lista
+  ligada, com a mesma saída em 23.250 caminhos lidos de três jeitos; `inflections` em 40.000
+  pontos de 49,2 para 0,23 s. No espelho da esquerda para a direita, flores de 358 de 500 para 0,
+  feijões de 99 para 0, curvas em S de 83 para 0, ondas de 71 e 67 para 0; de cima para baixo, 3
+  de 100 flores para 0; lidas ao contrário, 0. Círculos, elipses, arcos e polígonos: iguais ao
+  `main` lidos da partida do próprio contorno. De outra partida, as elipses que diferem do `main`
+  são exatamente as que lá mudavam com a partida: 32 de 150 giradas e 28 de 150 sem rotação no
+  `main`, 0 agora (na medida do orquestrador, com outro gerador, 27 de 150 giradas diferem).
+- Correções da revisão final (07/11, autorizadas pelo Mateus). Empate no lado do corte: com os
+  pontos em grade de 1/4 ou 1/2 pixel, a dobra cai bem no meio da sua corrida, e a ordem das
+  células escolhia a ponta, que o espelho inverte. Agora o meio corta as duas pontas e a corrida
+  fica onde está; comparado ao desempate pela corrida vizinha mais parecida, dá o mesmo a 3 ou 4
+  células de `wobble` por grade, e é o único que cabe em `steps.py`. Duas dobras no mesmo pixel:
+  o pixel guardava a última lida, que depende do sentido; agora guarda as duas, e cada uma corta.
+  Costura quase repetida: o último ponto de uma curva fechada a 1e-14 do primeiro girava à toa, e
+  a dobra mudava com o lugar do desenho; agora pontos a um ruído de float um do outro giram como
+  um só, e uma curva que volta a um ruído do começo é laço. Em 150 flores do orquestrador, no
+  espelho da esquerda para a direita: grade de 1/4 de 13 para 1, de 1/2 de 14 para 0, pixel
+  inteiro de 4 para 0, sem arredondar 0; feijões em grade de 1/4 de 10 para 0, de 1/2 de 10 para
+  0, inteiros de 3 para 1; 200 flores da bancada de 2 para 1 (a que fica, 1 célula, é igual no
+  `main` e não tem dobra). Lidas ao contrário e de cima para baixo, 0 nessas formas. Círculos,
+  elipses, arcos, polígonos, cúbicas, ondas, S e feijões sem grade: células iguais às de antes.
+  O preço está nas flores cujo ruído da costura cortava por acaso: `fl3,50,0.2,0`, de dentes
+  rasos demais para 0,25 px, vai de 31 para 60 células acima de 1,5 px, e a versão anterior dava
+  31, 24, 49 ou 60 conforme a flor fosse deslocada; nas 500 flores, acima de 1,5 px de 994 para
+  1.023, pior caso igual (4,70).
+- Rodada final da revisão (07/11, autorizada pelo Mateus). O empate do lado do corte comparava
+  floats exatos: com pontos em grade de 0,1, que não tem float exato, a mesma distância às duas
+  pontas saía 5,200000000000012 contra 5,19999999999999, e o espelho escolhia a outra. Agora as
+  distâncias são arredondadas a 9 casas, como os pontos em `line`. Em grade de 0,1, a flor do
+  orquestrador assimétrica de cima para baixo vai de 1 para 0 em 150; a flor da bancada que segue
+  assimétrica no espelho (1 de 200) é o empate do pixel da dobra, abaixo. O desempate pela corda
+  saiu de `turns._shown`: as curvas que incham igual saem juntas. Flores sem grade, círculos,
+  elipses, arcos, polígonos, cúbicas, ondas e S sem grade: células iguais. Nas grades, acima de
+  1,5 px: S em 1/2 de 24 para 1 (pior caso de 5,30 para 1,58), S em 1/4 de 4 para 9, feijões em
+  1/2 de 120 para 137; flores e feijões nas outras grades, a mesma contagem. Um teste distingue o
+  ruído de 1e-9 do de 1e-3: uma onda de 1 px de altura e 400 de comprimento, com um ponto a cada
+  oitavo de pixel, gira no máximo 3,1e-5 por ponto, e com 3 ou 4 casas perde a inflexão. A
+  primeira versão, de 200 px e um ponto a cada quarto (2,5e-4 por ponto), deixava o 4 vivo.
+- Trava da ordenação (06/11, decisão do Mateus; a ordenação por inflexão a tirou no mesmo dia, e
+  ele confirmou a retirada em 07/11): `steps._sort_curves` trata um trecho que curva para os dois lados como uma curva só, e nas curvas finas em S a linha saía limpa e fora do lugar;
   o `main` errava menos por acidente, porque o `_end` antigo quebrava o trecho e deixava L. O
   `fill` agora redesenha sem ordenar quando uma célula passa de 1,2 px da linha do meio. 300 cúbicas
   finas: acima de 1,2 px de 51 para 25, acima de 2,2 px de 13 para 1, L de 1.948 para 1.590. O
@@ -461,10 +541,71 @@ achou estão resolvidos, cada um com o contraexemplo como `@example`. Fica a eli
 raio, `ellipse(40, 40, 1, 1.5)`, assimétrica em 2 células: abaixo de 20 pixels vale a escolha
 pixel a pixel (README, "Limits").
 
+Pendente da ordenação por inflexão (06/11):
+- o `_soften` tira a linha mais de 1 px do lugar em 42 de 400 curvas em S, até 1,73, igual sem
+  ordenar (0,6 sem ele na pior curva): é a mesma troca de degrau brusco por lugar das lentes abaixo;
+- teto de 3 px nas curvas em S (decisão do Mateus, 07/11): o `explore` achou 2,375 px em (50, 26,
+  0,4375, 0,3671875, 1/8), hoje um `@example`; sem o `_soften`, a mesma curva dá 1,43 px e 2 degraus
+  bruscos. Em 6.000 S sorteadas, 2 passam de 2 px (`main`: 5.412); o pior achado é 2,49 px;
+- 1,5 px não zera o `stray_cells` de todo círculo limpo: a distância cresce com o raio e depende
+  de onde cai o centro. No raio 100, 1,375 com o centro num canto de pixel e 1,72 a um quarto de
+  pixel; o primeiro a passar de 1,5 é o raio 69, a um quarto, com 1,52, e com o centro num canto
+  o raio 79. Até o raio 100, 54 de 364 círculos (4 centros por raio) têm célula acima de 1,5; o
+  raio 120 chega a 2,37. Os da bancada, raios múltiplos de 10 com o centro num canto, dão 0. As
+  células são as mesmas do `main`;
+- no espelho, 67 de 300 cúbicas sorteadas e 172 de 300 polígonos convexos saem diferentes, de 12
+  a 14 células em média e até 78, igual no `main`. Não é empate: deslocar a cúbica 1e-6 não muda;
+- L a mais em pontas estreitas, onde as duas pernas ficam a menos de um pixel: ondas de 7 para 10 e
+  senos de 23 para 27, em 4 de 400 curvas. O `main` escapava por acidente, com a perna 1 px fora;
+- `wobble` na ponta da linha aberta: 22 dos 27 das curvas em S ficam a até 2 células do fim, porque
+  o degrau cortado pela ponta não entra na ordem. Na bancada, `s_curves_1px` tem 1, nascido assim;
+- coordenada presa a meio pixel ou a pixel inteiro ainda sai da medida de 0,25 px: círculos em
+  grade de meio pixel com `wobble` 73 (`main` 0), inteiros com 5.257 (`main` 4.145). Subir o limiar
+  para 0,5 resolve os dois e leva senos a 2,34 px e flores acima de 3 px de 13 para 16;
+- `wobble` de flores e beans continua acima do `main` (923 contra 532, 202 contra 80): vem de
+  inflexão real, não da falsa. Perto dela o trecho é quase reto, cada metade tem menos de três
+  comprimentos de degrau e fica sem ordenar; com limiar 1,0 ainda seriam 814;
+- S espelhado perfeito (`lean == back`) empata ao tirar um L, e o empate segue o sentido da linha;
+- a célula da dobra corta toda perna que passa por ela: num contorno que se cruza, a outra perna é
+  cortada sem dobra e fica com degraus fora de ordem. A pertinência é o que mantém a ida e volta de
+  uma linha só, então a correção teria de separar as duas coisas;
+- o `_settle` roda depois da ordenação sem conhecer as dobras e pode levar um degrau através do
+  corte, uma corrida por passada: os dois lados não são estritamente independentes;
+- em linha aberta, `_block_starts` lê a última célula como vizinha da primeira corrida. Não tem
+  efeito, porque essa corrida nunca entra em bloco: 200.000 linhas e 10.020 formas iguais;
+- no empate exato, a corrida da dobra fica fora dos dois blocos. No caso `AT_THE_BEND` o `_settle`
+  a recoloca em ordem; a regra foi escolhida por caber nas 400 linhas de `steps.py`, e dá o mesmo
+  que o desempate pela corrida vizinha a 3 ou 4 células de `wobble` por grade;
+- o pixel que marca a dobra, quando o lugar fica à mesma distância de dois, ainda sai pela ordem
+  das coordenadas (`line._bends`, `min(near)`). Aqui foram 3 casos: a flor 44 de 150 em grade de
+  1/4, um feijão de 150 em pixel inteiro e a flor da bancada b175 de 200 em grade de 0,1; a
+  auditoria não o reproduziu em 1.650 flores em grade, apesar de 11.712 empates. Dar o lugar a
+  todos os pixels mais próximos zerou os 2 primeiros sem mudar mais nenhuma linha do corpus;
+- flores de dentes mais rasos que 0,25 px são lidas como uma curva só e ordenadas inteiras. Contra
+  o `main`, em 200 flores rasas, pior em 3 e melhor em 150 (acima de 1,5 px de 24.393 para 710, na
+  medida da auditoria); `flower(3, 50, 0.2, c, 0)` com centro 63,3 ou 81,3 vai de 42 para 60
+  células acima de 1,5 px, e o pior caso de 2,78 para 3,26;
+- o limiar de ruído de `turns._together` é absoluto (5e-10): não se reproduziu problema com
+  coordenadas até 1e7;
+- folga da suíte: de 9,0 a 9,6 s no portão, contra o limite de 10 s; na cópia da auditoria, base
+  6,2 s e a árvore desta tarefa 8,7 s;
+- linha aberta com os pontos em grade quase nunca sai espelhada, nem igual lida ao contrário:
+  ondas e S arredondados a 1/4 de pixel, 199 de 200 e 400 de 400, como no `main`;
+- o empate de `_block_starts` arredonda a distância a 9 casas, e um empate exato cuja distância
+  cai na meia unidade da 9ª casa ainda se separa no espelho: só com coordenadas de 5 casas ou
+  mais, num caso construído pela auditoria (76 de 200); não visto nos corpora medidos. Comparar com
+  tolerância (`math.isclose`) resolve, e daria nome à constante: o `9` de lá mede o quadrado da
+  distância dobrada, não a distância do `_SNAP_DECIMALS` de `line`, e a suíte não fixa a
+  precisão (arredondar a 2, 3, 4, 6 ou 8 casas passa);
+- na auditoria de 07/11 (3ª rodada), o empate do pixel da dobra deu 4 de 750 flores em pixel
+  inteiro, e há outra fonte de assimetria, igual no `main`: com o gerador da auditoria (feito pela
+  descrição da revisão; a ordem das chamadas não ficou registrada), a flor 50 da semente 310 em
+  grade de 0,1 (391 pontos) já sai assimétrica antes de `even_out_steps`;
+- limite de linhas: `steps.py` com 400 de 400, `line.py` com 398, `test_line.py` com 397 e
+  `test_thin.py` com 399. A regra do empate e o lugar do teste de grade de 0,1 já foram escolhidos
+  por caber; a próxima correção nesses arquivos pede dividi-los antes, num `refactor:` próprio.
+
 Pendente da revisão de 04/11:
-- `steps._sort_curves` entorta a linha aberta de 1 px em curvas com inflexão: 222 de 400 curvas
-  em S acima de 1 px, pior caso 6,6, igual no `main`. A trava vale só no `fill`: a correção de
-  raiz é a ordenação respeitar a inflexão. Falta um detector de distância à forma na bancada;
 - `math domain error` em `smooth/stroke.py:109`, fora da família `ai_draw.errors`;
 - a linha do meio sai da forma em 13 de 656 cúbicas finas, até 2,4 px, igual no `main`;
 - `_ring` não cancela contorno que passa duas vezes pelo menor ponto;
@@ -491,9 +632,8 @@ Pendente da revisão de 04/11:
 - `_shape_around` lê a forma inteira, então o furo grosso de um anel conta como parede de uma
   fenda ao longo dele (6 de 81 cenas feitas para isso); forma fina larguíssima (4.000.000 px) dá
   `MemoryError`, e 1.000 vértices em curva pesam em `_along`; o teste de custo usa relógio;
-- anel estreito perto de 45° ou 135° abre o furo (8 de 1.155); nas curvas em S fortes as duas
-  opções da trava passam de 1,2 px (até 1,63); fendas cruzadas num disco ficam abertas, como manda
-  a regra, com mais L: decisão do Mateus;
+- anel estreito perto de 45° ou 135° abre o furo (8 de 1.155); fendas cruzadas num disco ficam
+  abertas, como manda a regra, com mais L: decisão do Mateus;
 - a fixture `exported_git_dir` roda `git init` antes de limpar o ambiente;
 - a promessa do README falha em arco fino acima de 180° e em U fino;
 - `ValueError` puro de `list.remove` em `steps._no_new_swing`: polígonos que cruzam a si mesmos
@@ -503,3 +643,4 @@ Pendente da revisão de 04/11:
 - decisão do Mateus: partícula sem comprimento, como `rect(3.2, 3.2, 0.05, 0.05)`, pinta 1 pixel;
 - triângulos que o `explore` ainda reprova, iguais no `main`: `(9.375, 1), (10.5, 1), (10.5, 9)` e
   `(3.375, 1), (4.5, 1), (4.5, 9)`, com pixel solto, e `(11.5, 14), (1, 21), (13.75, 1)`, em 2 peças.
+  Fora do escopo da ordenação por inflexão e ainda sem autorização (07/11): os dois triângulos finos.

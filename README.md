@@ -42,7 +42,7 @@ algorithm and [Alois Zingl's](https://zingl.github.io/Bresenham.pdf) draw the sa
 ## Install
 
 ```bash
-pip install git+https://github.com/mateuscamp/ai-draw
+pip install git+https://github.com/mateuscamp/sara-draw
 ```
 
 Python 3.11 or newer; it needs numpy and Pillow.
@@ -86,11 +86,13 @@ with 1 when it finds one, so it can guard a build.
 ## What is in it
 
 - **geometry**: paths with lines and quadratic and cubic Bézier curves, polygons, rectangles,
-  ellipses, affine transforms, the middle line of a thin shape.
+  ellipses, affine transforms, the middle line of a thin shape, the places where a path changes
+  the way it turns.
 - **pixel**: fill sampled at pixel centers (nonzero and even-odd), with thin parts kept
   joined and a shape thinner than a pixel all along drawn as the line along its middle; a
-  one-pixel line without L corners, with its steps in order and mirror-symmetric; strokes N
-  pixels wide, a brush stamped along that line; the defect detectors.
+  one-pixel line without L corners, symmetric where the shape is, with its steps in order on
+  each side of a change of way; strokes N pixels wide, a brush stamped along that line; the
+  defect detectors.
 - **smooth**: exact area coverage (the method of font-rs), and strokes with round caps and
   joins. Within 1/255 of FreeType drawing the same path 32 times larger, averaged back.
 - **grid**: the canvas, sprites from character maps, the computed outline, closed palettes
@@ -105,6 +107,25 @@ with 1 when it finds one, so it can guard a build.
 - Very narrow ellipses, and circles of radius 4 and 5 centered on a pixel corner, keep a run
   more than twice the next (`ai_draw.pixel.defects.abrupt_steps`): their corners have a
   single pixel between two runs, and passing cells into it would make an L corner.
+- Steps in order cost a one-pixel line its exact place, more the wider the circle and by where
+  its center falls: at radius 100, 1.4 pixels with the center on a pixel corner and 1.7 a quarter
+  pixel off; from radius 69 some circles pass 1.5, and at radius 120 up to 2.4. An S curve
+  strays by up to 2.5, where evening out an abrupt step moves the line.
+  `ai_draw.pixel.defects.stray_cells` counts the cells over 1.5 pixels away.
+- Drawn in a mirror, a line is not always the mirror image of the first: 67 of 300 random cubics
+  and 172 of 300 convex polygons differ, by 12 to 14 pixels on average. Circles and ellipses come
+  out mirrored, and so do closed curves that change their way, like flowers and beans, drawn as
+  curves or as dense polygons, also with their points on a grid of a tenth, a quarter, a half or
+  a whole pixel, with rare exceptions: up to 4 of 750 in the samples measured, and 1 of 60 in a
+  smaller one. A flower drawn as a polygon of few vertices is a polygon like the ones above: with
+  60 to 120 vertices, 53 of 150 differ. An open curve with its points on a grid, like a wave
+  rounded to quarter pixels, almost never comes out mirrored, nor the same drawn backwards.
+- Where a curve changes the way it turns, each side is ordered on its own, to keep the line on
+  its path. The nearly straight stretch around the change keeps its rhythm, which `wobble`
+  counts: shapes with many such changes, like a flower, have more of it.
+- A change of way counts only if the curve leaves the line between its ends by a quarter of a
+  pixel, so rounded coordinates do not break a curve. Dense points rounded to half a pixel or to
+  whole pixels are coarser than that, and read as changes of way.
 - A smooth stroke's inner corner is exact while the overlap of the two legs fits on them; a
   sharp turn between legs shorter than that is approximated through the vertex.
 - Smooth coverage is exact for one contour. Contours that overlap or touch are summed per
