@@ -12,7 +12,7 @@ import math
 from collections import Counter
 from typing import TYPE_CHECKING
 
-from ai_draw.geometry.path import Path, ellipse, polygon, rect
+from ai_draw.geometry.path import Path, Point, ellipse, polygon, rect
 from ai_draw.geometry.transform import Transform
 from ai_draw.grid.canvas import Canvas, Color
 from ai_draw.pixel.defects import (
@@ -78,6 +78,69 @@ def wave() -> Path:
         .quad_to(33, 6, 39, 16)
         .quad_to(45, 26, 51, 16)
     )
+
+
+def s_curve(wide: int, tall: int, lean: float, back: float) -> Path:
+    """A cubic with one inflection: its controls lie ``lean`` and ``back`` chords to each side.
+
+    Unequal, as a mirror-even S hides from the sorting of steps: both its ends weigh the same.
+    """
+    (x0, y0), (x3, y3) = (4.0, 4.0), (4.0 + wide, 4.0 + tall)
+    along = (wide / 3, tall / 3)
+    first = (x0 + along[0] - tall * lean, y0 + along[1] + wide * lean)
+    second = (x3 - along[0] + tall * back, y3 - along[1] - wide * back)
+    return Path().move_to(x0, y0).cubic_to(*first, *second, x3, y3)
+
+
+def rounded_circle() -> Path:
+    """A circle with a point per pixel and one decimal: the noise exceeds the turn at each point."""
+    count = 251
+    angles = [index / count * math.tau for index in range(count)]
+    return polygon(
+        [(round(45.3 + 40 * math.cos(a), 1), round(45.3 + 40 * math.sin(a), 1)) for a in angles]
+    )
+
+
+def dented_circle(start: int) -> Path:
+    """A round shape with five dents and a point per pixel, whose contour begins at ``start``."""
+    count = 188
+    angles = [index / count * math.tau for index in range(count)]
+    radii = [30 * (1 + 0.3 * math.sin(5 * angle + 0.55)) for angle in angles]
+    points = [
+        (45 + radius * math.cos(angle), 45 + radius * math.sin(angle))
+        for radius, angle in zip(radii, angles, strict=True)
+    ]
+    return polygon(points[start:] + points[:start])
+
+
+def flower(petals: int, radius: float, depth: float, center: float, turn: float) -> Path:
+    """A closed curve whose radius swells and shrinks by ``depth`` once per petal.
+
+    One cubic from each crossing of ``radius`` to the next, tangent to the curve there; each
+    petal bends both ways.
+    """
+    step = math.pi / petals
+
+    def at(angle: float) -> tuple[Point, Point]:
+        reach = radius * (1 + depth * math.sin(petals * angle))
+        growth = radius * depth * petals * math.cos(petals * angle)
+        cos, sin = math.cos(angle + turn), math.sin(angle + turn)
+        point = (center + reach * cos, center + reach * sin)
+        return point, (growth * cos - reach * sin, growth * sin + reach * cos)
+
+    path = Path().move_to(*at(0)[0])
+    for index in range(2 * petals):
+        (start, ahead), (end, behind) = at(index * step), at((index + 1) * step)
+        first = (start[0] + ahead[0] * step / 3, start[1] + ahead[1] * step / 3)
+        second = (end[0] - behind[0] * step / 3, end[1] - behind[1] * step / 3)
+        path = path.cubic_to(*first, *second, *end)
+    return path.close()
+
+
+def traced(path: Path) -> tuple[Point, ...]:
+    """The points a one-pixel ``path`` follows, all the way round if it closes."""
+    contour = path.contours()[0]
+    return (*contour.points, contour.points[0]) if contour.closed else contour.points
 
 
 def shape_score(cells: Cells) -> Score:
