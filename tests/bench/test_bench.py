@@ -6,7 +6,8 @@ from typing import cast
 
 import pytest
 
-from bench_cases import Score, differences, measure, worse
+from ai_draw.geometry import path as drawn
+from bench_cases import Score, differences, measure, traced, worse
 
 SCORE = Path(__file__).with_name("score.json")
 UPDATE_HINT = "if it only got better: uv run pytest tests/bench --update-score"
@@ -36,6 +37,16 @@ def test_bench_matches_the_recorded_score(request: pytest.FixtureRequest) -> Non
 
 def test_bench_is_deterministic() -> None:
     assert measure() == measure()
+
+
+def test_a_closed_path_is_traced_back_to_its_start() -> None:
+    triangle = drawn.polygon([(0, 0), (4, 0), (0, 4)])
+    assert traced(triangle) == ((0, 0), (4, 0), (0, 4), (0, 0))
+
+
+def test_an_open_path_is_traced_to_its_end() -> None:
+    corner = drawn.Path().move_to(0, 0).line_to(4, 0).line_to(4, 4)
+    assert traced(corner) == ((0, 0), (4, 0), (4, 4))
 
 
 def test_differences_say_worse_and_better() -> None:

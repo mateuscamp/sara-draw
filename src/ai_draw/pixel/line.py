@@ -18,6 +18,7 @@ import math
 from typing import TYPE_CHECKING
 
 from ai_draw.geometry.path import Contour
+from ai_draw.geometry.turns import inflections
 from ai_draw.grid.canvas import check_pixel_color
 from ai_draw.pixel.steps import even_out_steps
 
@@ -325,11 +326,39 @@ def _without_repeated_points(contour: Contour) -> Contour:
     return Contour(tuple(points), closed=contour.closed)
 
 
-def contour_line(contour: Contour, *, sort_curves: bool = True) -> list[Cell]:
-    """The pixels of the one-pixel line along ``contour``, in the order the contour runs.
+def _kept_near(cells: list[list[Cell]], first: int, second: int, kept: set[Cell]) -> list[Cell]:
+    """The pixels in ``kept`` of the points nearest ``first`` and ``second``: an L took some."""
+    count = len(cells)
+    for reach in range(count):
+        near = (cells[(first - reach) % count], cells[(second + reach) % count])
+        found = [cell for pixels in near for cell in pixels if cell in kept]
+        if found:
+            return found
+    return []
 
-    ``sort_curves`` is passed on to ``even_out_steps``.
+
+def _bends(contour: Contour, cells: list[list[Cell]], clean: list[Cell]) -> dict[Cell, list[Point]]:
+    """One pixel per place the path changes the way it turns, the same either way it runs.
+
+    With it go those places, halfway between the two points around each change. The pixel is the
+    one nearest the place, which a mirror keeps; two can share one, read either way (audit, 07/11).
     """
+    kept, points = set(clean), contour.points
+    bends: dict[Cell, list[Point]] = {}
+    for first, second in inflections(points, closed=contour.closed):
+        (x0, y0), (x1, y1) = points[first], points[second]
+        place = ((x0 + x1) / 2, (y0 + y1) / 2)
+        found = _kept_near(cells, first, second, kept)
+        near = [
+            (round(math.dist((x + 0.5, y + 0.5), place), _SNAP_DECIMALS), (x, y)) for x, y in found
+        ]
+        if near:
+            bends.setdefault(min(near)[1], []).append(place)
+    return bends
+
+
+def contour_line(contour: Contour) -> list[Cell]:
+    """The pixels of the one-pixel line along ``contour``, in the order the contour runs."""
     if not contour.points:
         return []
     contour = _without_repeated_points(contour)
@@ -347,7 +376,8 @@ def contour_line(contour: Contour, *, sort_curves: bool = True) -> list[Cell]:
     if contour.closed and len(joined) > 1:
         del joined[-1]
     clean = _drop_l_corners(joined, _corners(contour, cells), contour)
-    return even_out_steps(clean, closed=contour.closed, straight=straight, sort_curves=sort_curves)
+    bends = _bends(contour, cells, clean)
+    return even_out_steps(clean, closed=contour.closed, straight=straight, bends=bends)
 
 
 def line_cells(path: Path) -> set[Cell]:

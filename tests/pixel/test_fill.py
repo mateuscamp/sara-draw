@@ -13,6 +13,7 @@ from ai_draw.grid.canvas import Canvas, Color
 from ai_draw.grid.rows import to_rows
 from ai_draw.pixel.defects import cells_of, components, l_corners, orphans, wobble
 from ai_draw.pixel.fill import FillRule, Span, fill, spans
+from ai_draw.smooth.stroke import stroke_outline
 
 INK: Color = (20, 20, 20, 255)
 LEGEND = {"#": INK}
@@ -279,3 +280,37 @@ def test_a_filled_triangle_is_one_piece_without_loose_pixels(corners: list[Point
     cells = cells_of(canvas)
     assert components(cells) <= 1
     assert orphans(cells) == 0
+
+
+def test_a_thin_arc_a_little_off_its_line_keeps_its_steps_in_order() -> None:
+    # The fill used to draw a line again unsorted when a cell left it by 1.2 pixels, a guard for
+    # the curves that bend both ways. Those now sort each side, and it only made this arc wobble.
+    arc = Path().move_to(6.5, 7.5).cubic_to(24, 7.5, 56.5, 41, 56.5, 56.5)
+    canvas = Canvas(64, 64)
+    fill(canvas, stroke_outline(arc, 0.5), INK)
+    assert wobble(cells_of(canvas), 1) == 0
+
+
+def test_the_uneven_middle_line_of_a_thin_arc_is_no_bend() -> None:
+    # Regression (audit, 06/11): the two sides of this tenth of a circle are cut unevenly, so its
+    # middle line turns both ways by less than a pixel can show.
+    radius, start, end = 50.0, 2.0, 2.6
+    (x0, y0), (x1, y1) = [
+        (64 + radius * math.cos(angle), 64 + radius * math.sin(angle)) for angle in (start, end)
+    ]
+    reach = 4 / 3 * math.tan((end - start) / 4) * radius
+    arc = (
+        Path()
+        .move_to(x0, y0)
+        .cubic_to(
+            x0 - reach * math.sin(start),
+            y0 + reach * math.cos(start),
+            x1 + reach * math.sin(end),
+            y1 - reach * math.cos(end),
+            x1,
+            y1,
+        )
+    )
+    canvas = Canvas(130, 130)
+    fill(canvas, stroke_outline(arc, 0.5), INK)
+    assert wobble(cells_of(canvas), 1) == 0

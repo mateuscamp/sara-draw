@@ -23,6 +23,7 @@ from ai_draw.pixel.defects import (
     components,
     l_corners,
     orphans,
+    stray_cells,
     thickness_defects,
     uneven_steps,
     wobble,
@@ -155,6 +156,10 @@ def line_score(cells: Cells, width: int) -> Score:
     }
 
 
+def curve_score(cells: Cells, path: Path) -> Score:
+    return {**line_score(cells, 1), "stray_cells": stray_cells(cells, traced(path))}
+
+
 def total(scores: list[Score]) -> Score:
     summed: Counter[str] = Counter()
     for score in scores:
@@ -183,12 +188,15 @@ def circle_fill(radius: int) -> Score:
     return {**shape_score(cells), "asymmetry": asymmetry}
 
 
-def circle_stroke(radius: int) -> Score:
+def circle_stroke(radius: int, *, far: bool) -> Score:
+    """``far`` measures stray cells too: they cost the most, and a wider circle strays more."""
     center = radius + 3
-    cells = stroked((2 * center, 2 * center), ellipse(center, center, radius), 1)
+    circle = ellipse(center, center, radius)
+    cells = stroked((2 * center, 2 * center), circle, 1)
     asymmetry = asymmetric_cells(cells, mirror_x=center, mirror_y=center)
     corners = {"l_corners": l_corners(cells), "abrupt_steps": abrupt_steps(cells)}
-    return {**line_score(cells, 1), "asymmetry": asymmetry, **corners}
+    score = curve_score(cells, circle) if far else line_score(cells, 1)
+    return {**score, "asymmetry": asymmetry, **corners}
 
 
 def straight_line(run: int, *, steep: bool) -> Score:
@@ -213,18 +221,38 @@ def wave_stroke() -> Score:
     return line_score(stroked((54, 32), wave(), 2), 2)
 
 
+def open_curve(path: Path, size: tuple[int, int] = (70, 70)) -> Score:
+    cells = stroked(size, path, 1)
+    corners = {"l_corners": l_corners(cells), "abrupt_steps": abrupt_steps(cells)}
+    return {**curve_score(cells, path), **corners}
+
+
 CASES: dict[str, Callable[[], Score]] = {
     "star_fill_evenodd": star_evenodd,
     "star_fill_nonzero": star_nonzero,
     "heart_fill": heart_fill,
     "circle_fill_r2_to_r16": lambda: total([circle_fill(r) for r in range(2, 17)]),
-    "circle_stroke_1px_r3_to_r16": lambda: total([circle_stroke(r) for r in range(3, 17)]),
-    "circle_stroke_1px_r20_to_r100": lambda: total([circle_stroke(r) for r in range(20, 101, 10)]),
+    "circle_stroke_1px_r3_to_r16": lambda: total(
+        [circle_stroke(r, far=r == 16) for r in range(3, 17)]
+    ),
+    "circle_stroke_1px_r20_to_r100": lambda: total(
+        [circle_stroke(r, far=r == 100) for r in range(20, 101, 10)]
+    ),
     "lines_1px_1to1_to_1to6": lambda: total(
         [straight_line(run, steep=steep) for run in range(1, 7) for steep in (False, True)]
     ),
     "diamond_stroke_1px": diamond_stroke,
     "wave_stroke_2px": wave_stroke,
+    "wave_1px": lambda: open_curve(wave()),
+    "rounded_circle_1px": lambda: open_curve(rounded_circle(), (92, 92)),
+    "dented_circle_1px_from_the_middle_of_a_curve": lambda: open_curve(dented_circle(15), (92, 92)),
+    "s_curves_1px": lambda: total(
+        [
+            open_curve(s_curve(wide, tall, lean, back))
+            for wide, tall in ((48, 32), (32, 48), (48, 48))
+            for lean, back in ((0.5, 0.2), (0.35, 0.15), (0.5, 0.35))
+        ]
+    ),
 }
 
 

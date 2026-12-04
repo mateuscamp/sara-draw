@@ -16,7 +16,7 @@ import itertools
 import math
 from typing import TYPE_CHECKING, NamedTuple
 
-from ai_draw.geometry.midline import distance_to_line, midline, straightened
+from ai_draw.geometry.midline import midline, straightened
 from ai_draw.geometry.path import Contour
 from ai_draw.pixel.line import contour_line
 from ai_draw.pixel.scan import cells_of_spans, covers, crossings, spans
@@ -37,8 +37,6 @@ _READ_EVERY = 0.1
 _HAIR = 1e-6
 # A middle line this close to its chord is drawn as the chord.
 _STRAIGHT_WITHIN = 0.25
-# A pixel center this far from the middle line is off the line.
-_STAYS_WITHIN = 1.2
 # How far across a cut the shape must go on, in pixels, for the cut to be a slit in it.
 _WALL_REACH = 2
 
@@ -233,13 +231,7 @@ def _flat_line(middle: tuple[Point, ...]) -> list[Cell]:
     """The one-pixel line of the flat shape the thin one narrows to, out and back.
 
     Flat, it takes the pixel past an edge it lies on, like the fill's half-open rows (audit B5),
-    whichever way the contour runs. Sorting the steps can carry a curve that bends both ways off
-    the line, clean and in the wrong place; a line that leaves is drawn again unsorted (audit,
-    04/11).
+    whichever way the contour runs.
     """
     line = straightened(middle, _STRAIGHT_WITHIN)
-    flat = Contour((*line, *line[-2:0:-1]), closed=True)
-    cells = contour_line(flat)
-    if all(distance_to_line((x + 0.5, y + 0.5), line) <= _STAYS_WITHIN for x, y in cells):
-        return cells
-    return contour_line(flat, sort_curves=False)
+    return contour_line(Contour((*line, *line[-2:0:-1]), closed=True))

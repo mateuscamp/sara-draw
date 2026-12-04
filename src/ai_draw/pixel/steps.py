@@ -6,7 +6,7 @@ quarter circle the runs go from long and flat to long and steep without turning 
 out of that order is the jaggy a pixel artist fixes by hand. Swapping two neighboring runs
 between equal diagonals keeps both ends of the stretch in place and the line connected. A
 block of runs of three lengths or more is a curve and is sorted at once; a straight line has
-two lengths at most, and their rhythm stays.
+two lengths at most, and their rhythm stays. A curve that bends both ways is two curves.
 
     >>> jagged = [(0, 0), (1, 0), (2, 0), (3, 0), (4, 1), (5, 2), (6, 2), (7, 3)]
     >>> even_out_steps(jagged, closed=False)[5]
@@ -19,10 +19,12 @@ import itertools
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
     from collections.abc import Set as AbstractSet
 
 Cell = tuple[int, int]
 Step = tuple[int, int]
+Places = list[tuple[float, float]]
 
 _NO_CELLS: frozenset[Cell] = frozenset()
 # The shortest run that may be over twice its neighbor; 2 against 1 is how a curve leaves a row.
@@ -108,9 +110,8 @@ def _proposal(stretch: _Stretch, index: int) -> tuple[int, int] | None:
         return None
     target = around[1] if (b > c) == (c > a) else around[0]
     pair = (min(index, target), max(index, target))
-    if stretch.closed and {index, target} == {0, len(stretch.runs) - 1}:
-        pair = (len(stretch.runs) - 1, 0)
-    return pair if stretch.swappable(*pair) else None
+    across = stretch.closed and pair == (0, len(stretch.runs) - 1)  # never: see ``_seam``
+    return pair if not across and stretch.swappable(*pair) else None
 
 
 def _out_of_order(stretch: _Stretch) -> int:
@@ -154,30 +155,26 @@ def _settle(stretch: _Stretch) -> None:
         disorder = after
 
 
-def _curve_blocks(stretch: _Stretch, held: list[bool]) -> list[list[int]]:
-    """The runs between equal diagonals, in blocks broken at every turn, kept corner or held run."""
+def _curve_blocks(stretch: _Stretch, held: list[bool], starts: set[int]) -> list[list[int]]:
+    """The runs between equal diagonals, in blocks broken at every turn, kept corner or held run.
+
+    And at each run in ``starts``: a curve that bends both ways, sorted as one, comes out clean
+    and pixels off its path (audit, 04/11).
+    """
     blocks: list[list[int]] = [[]]
     for index, run in enumerate(stretch.runs):
         before = stretch.diagonal_before(index)
         after = stretch.diagonals[index] if index < len(stretch.diagonals) else None
-        if (
-            not held[index]
-            and after is not None
-            and before == after
-            and _slope(run) is not None
-            and stretch.fits(run, after)
-        ):
-            blocks[-1].append(index)
-        elif blocks[-1]:
+        plain = after is not None and _slope(run) is not None and stretch.fits(run, after)
+        curved = plain and before == after and not held[index]
+        if index in starts or not curved:
             blocks.append([])
-    blocks = [block for block in blocks if block]
-    last = len(stretch.runs) - 1
-    if stretch.closed and len(blocks) > 1 and blocks[0][0] == 0 and blocks[-1][-1] == last:
-        blocks[0] = blocks.pop() + blocks[0]  # one block across the seam of a closed line
-    return blocks
+        if curved:
+            blocks[-1].append(index)
+    return [block for block in blocks if block]
 
 
-def _sort_curves(stretch: _Stretch, held: list[bool]) -> None:
+def _sort_curves(stretch: _Stretch, held: list[bool], starts: set[int]) -> None:
     """Order the runs of each curved block from one end's slope to the other's.
 
     A straight line has runs of at most two lengths, in a rhythm that must stay (2, 3, 2, 3).
@@ -185,7 +182,7 @@ def _sort_curves(stretch: _Stretch, held: list[bool]) -> None:
     run out of that order is the jaggy (2, 2, 1, 1, 2, 1, 1). Sorting keeps the block's runs and
     so both its ends in place. A ``held`` run, on a straight side of the path, never moves.
     """
-    for block in _curve_blocks(stretch, held):
+    for block in _curve_blocks(stretch, held, starts):
         slopes = [_slope(stretch.runs[i]) or 0.0 for i in block]
         if len(set(slopes)) < 3:  # noqa: PLR2004  # motivo: a straight line has two run lengths
             continue
@@ -209,6 +206,39 @@ def _held_runs(cells: list[Cell], steps: list[Step], straight: AbstractSet[Cell]
         if _is_diagonal(step):
             held.append(False)
     return held
+
+
+def _block_starts(cells: list[Cell], steps: list[Step], bends: Mapping[Cell, Places]) -> set[int]:
+    """The runs a block must begin at for ``bends`` to cut the line on a diagonal.
+
+    A run with a bend goes to one side whole: left out of both, it would stick out. The cut is
+    its end nearer the bend's place on the path, which a mirror and the way the line runs keep
+    (audit, 07/11); halfway to 1e-9, both, and the run stays. ``cells[i]`` starts ``steps[i]``.
+    """
+    ends = [i for i, step in enumerate(steps) if _is_diagonal(step)]
+    starts = set[int]()
+    for run, last in enumerate(ends):
+        first = ends[run - 1] + 1 if run else 0
+        corners = (cells[first - 1], cells[first]), (cells[(last + 1) % len(cells)], cells[last])
+        for x, y in (place for cell in cells[first : last + 1] for place in bends.get(cell, [])):
+            u, v = 2 * x - 1, 2 * y - 1  # doubled, like a corner as the sum of its two cells
+            near = [round((u - a[0] - b[0]) ** 2 + (v - a[1] - b[1]) ** 2, 9) for a, b in corners]
+            starts.update({run, run + 1} if near[0] == near[1] else {run + (near[1] < near[0])})
+    return starts
+
+
+def _seam(steps: list[Step]) -> int:
+    """The step after a run in no curve, where a closed line starts (audit, 06/11).
+
+    Rebuilt from inside a curve, the line went away with any runs that changed places across
+    its start. A line on one diagonal never comes back, so such a run always exists.
+    """
+    start = max(i for i, step in enumerate(steps) if _is_diagonal(step)) + 1
+    runs, diagonals = _split(steps[start:] + steps[:start])
+    stretch = _Stretch(runs[:-1], diagonals, closed=True)
+    blocks = _curve_blocks(stretch, [False] * len(diagonals), set())
+    outside = min(set(range(len(diagonals))).difference(*blocks))
+    return (start + sum(len(run) + 1 for run in stretch.runs[: outside + 1])) % len(steps)
 
 
 def _cells_along(run: list[Step], axis: int) -> int | None:
@@ -341,27 +371,26 @@ def even_out_steps(
     *,
     closed: bool,
     straight: AbstractSet[Cell] = _NO_CELLS,
-    sort_curves: bool = True,
+    bends: Mapping[Cell, Places] | None = None,
 ) -> list[Cell]:
     """Put the runs of a one-pixel line back in order, each between its neighbors' lengths.
 
     A run that is not straight (a corner the line keeps) and the runs at an open line's ends
-    never move. ``closed`` lines are read around the seam. The cells in ``straight`` lie on a
-    straight side of the path: a curve's order never reaches the runs through them, whose
-    rhythm is the side's own (``_sort_curves``). Without ``sort_curves`` the steps are only
-    settled: sorting takes a stretch that bends both ways for one curve, and moves it.
+    never move. The cells in ``straight`` lie on a straight side of the path: a curve's order
+    never reaches the runs through them, whose rhythm is the side's own (``_sort_curves``). The
+    cells in ``bends`` are where the path changes the way it turns, at the places it does: each
+    side of them is a curve of its own.
     """
     steps = _steps(cells, closed=closed)
-    diagonal_at = [i for i, step in enumerate(steps) if _is_diagonal(step)]
-    if len(cells) < 3 or not diagonal_at:  # noqa: PLR2004  # motivo: a line needs three cells to bend
+    if len(cells) < 3 or not any(map(_is_diagonal, steps)):  # noqa: PLR2004  # motivo: a line needs three cells to bend
         return list(cells)
-    shift = (diagonal_at[-1] + 1) % len(steps) if closed else 0
-    runs, diagonals = _split(steps[shift:] + steps[:shift])
+    shift = _seam(steps) if closed else 0
+    ordered = steps[shift:] + steps[:shift]
+    runs, diagonals = _split(ordered)
     stretch = _Stretch(runs[:-1] if closed else runs, diagonals, closed=closed)
     rotated = cells[shift:] + cells[:shift]
-    held = _held_runs(rotated, steps[shift:] + steps[:shift], straight)
-    if sort_curves:
-        _sort_curves(stretch, held)
+    held = _held_runs(rotated, ordered, straight)
+    _sort_curves(stretch, held, _block_starts(rotated, ordered, bends or {}))
     _settle(stretch)
     moved = _soften(stretch, held)
     rebuilt = _rebuild((cells[shift][0] + moved[0], cells[shift][1] + moved[1]), stretch)

@@ -10,6 +10,7 @@
     "extra_components": 0,
     "l_corners": 0,
     "orphans": 0,
+    "stray_cells": 0,
     "thickness": 0,
     "wobble": 0
   },
@@ -19,8 +20,18 @@
     "extra_components": 0,
     "l_corners": 0,
     "orphans": 0,
+    "stray_cells": 0,
     "thickness": 0,
     "wobble": 0
+  },
+  "dented_circle_1px_from_the_middle_of_a_curve": {
+    "abrupt_steps": 6,
+    "extra_components": 0,
+    "l_corners": 0,
+    "orphans": 0,
+    "stray_cells": 0,
+    "thickness": 0,
+    "wobble": 3
   },
   "diamond_stroke_1px": {
     "asymmetry": 0,
@@ -43,6 +54,24 @@
     "uneven_steps": 0,
     "wobble": 0
   },
+  "rounded_circle_1px": {
+    "abrupt_steps": 0,
+    "extra_components": 0,
+    "l_corners": 0,
+    "orphans": 0,
+    "stray_cells": 0,
+    "thickness": 0,
+    "wobble": 0
+  },
+  "s_curves_1px": {
+    "abrupt_steps": 9,
+    "extra_components": 0,
+    "l_corners": 0,
+    "orphans": 0,
+    "stray_cells": 0,
+    "thickness": 0,
+    "wobble": 1
+  },
   "star_fill_evenodd": {
     "extra_components": 0,
     "orphans": 0
@@ -51,6 +80,15 @@
     "asymmetry": 0,
     "extra_components": 0,
     "orphans": 0
+  },
+  "wave_1px": {
+    "abrupt_steps": 0,
+    "extra_components": 0,
+    "l_corners": 0,
+    "orphans": 0,
+    "stray_cells": 0,
+    "thickness": 0,
+    "wobble": 10
   },
   "wave_stroke_2px": {
     "extra_components": 0,

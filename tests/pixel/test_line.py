@@ -1,24 +1,30 @@
 # SPDX-License-Identifier: GPL-3.0-only
+import math
 import time
+from collections.abc import Callable
 
 import pytest
 from hypothesis import assume, example, given
 from hypothesis import strategies as st
 
 from ai_draw.errors import ColorError
-from ai_draw.geometry.path import Path, Point, ellipse, polygon, rect
+from ai_draw.geometry.midline import distance_to_line
+from ai_draw.geometry.path import Contour, Path, Point, ellipse, polygon, rect
 from ai_draw.geometry.transform import Transform
 from ai_draw.grid.canvas import Canvas, Color
 from ai_draw.grid.rows import to_rows
 from ai_draw.pixel.defects import (
+    Cells,
     abrupt_steps,
     asymmetric_cells,
     components,
     l_corners,
     orphans,
+    stray_cells,
     wobble,
 )
-from ai_draw.pixel.line import line, line_cells
+from ai_draw.pixel.line import Cell, contour_line, line, line_cells
+from bench_cases import dented_circle, flower, rounded_circle, s_curve, traced
 
 INK: Color = (20, 20, 20, 255)
 LEGEND = {"#": INK}
@@ -245,3 +251,147 @@ def test_the_line_of_any_ellipse_is_one_clean_mirrored_ring(
     assert l_corners(cells) == 0
     assert wobble(cells, 1) == 0
     assert asymmetric_cells(cells, mirror_x=cx, mirror_y=cy) == 0
+
+
+@pytest.mark.parametrize(("wide", "tall"), [(48, 32), (32, 48), (48, 48)])
+@pytest.mark.parametrize(("lean", "back"), [(0.5, 0.2), (0.35, 0.15), (0.2, 0.5)])
+def test_a_curve_that_bends_both_ways_stays_on_its_path(
+    wide: int, tall: int, lean: float, back: float
+) -> None:
+    # Regression (audit, 04/11): sorted as one curve, the line came out clean and up to 6.6 pixels
+    # off its path. No detector saw it: it has no L, and its steps are in order.
+    path = s_curve(wide, tall, lean, back)
+    cells = frozenset(line_cells(path))
+    assert stray_cells(cells, traced(path)) == 0
+    assert l_corners(cells) == 0
+
+
+def wave_of(start: Point, height: float, half: float, halves: int) -> Path:
+    """Curves of quads, ``half`` wide and ``height`` tall, each turning opposite to the last."""
+    x, y = start
+    path = Path().move_to(x, y)
+    for index in range(halves):
+        peak = y + height * (1 if index % 2 else -1)
+        path = path.quad_to(x + half * (index + 0.5), peak, x + half * (index + 1), y)
+    return path
+
+
+def test_a_bend_keeps_its_cut_when_dropping_an_l_took_its_pixel() -> None:
+    # A wave this steep drops the pixel under each inflection: without one near it, its two sides
+    # were sorted as one curve, 34 cells off the path here.
+    path = wave_of((2.375, 30.125), 17.75, 25.5, 6)
+    assert stray_cells(frozenset(line_cells(path)), traced(path)) == 0
+
+
+def test_a_bend_whose_pixels_an_l_took_reads_the_points_beside_it() -> None:
+    # The test above passed with only the bend's own points read (audit, 07/11): this wave loses
+    # its cut that way, its two sides sorted as one and 2 cells over 1.5 pixels off the path.
+    path = wave_of((2.5, 30.125), 12, 14.5, 2)
+    assert stray_cells(frozenset(line_cells(path)), traced(path)) == 0
+
+
+def test_a_bend_finds_the_same_pixel_near_it_from_both_ends() -> None:
+    # The cut takes the side of its run by the bend's place, not by the way the line runs, or
+    # each direction cuts its own. An L took the bends' own pixels: each finds one a point away.
+    points = wave_of((2.25, 30.125), 13.5, 21.5, 4).contours()[0].points
+    forward = contour_line(Contour(points, closed=False))
+    backward = contour_line(Contour(points[::-1], closed=False))
+    assert set(forward) == set(backward)
+
+
+def test_two_bends_nearest_one_pixel_both_cut_whichever_way_the_line_runs() -> None:
+    # Regression (audit, 07/11): the pixel kept the bend read last, so the way it ran chose.
+    quarters = ((33, 31), (49, 35), (59, 25), (61, 17), (71, 15), (79, 9))  # of a pixel
+    points = tuple((x / 4, y / 4) for x, y in quarters)
+    forward = contour_line(Contour(points, closed=False))
+    backward = contour_line(Contour(points[::-1], closed=False))
+    assert set(forward) == set(backward)
+
+
+def test_a_bend_cuts_a_curve_in_two_and_no_more() -> None:
+    # The two pixels around a bend can lie in two runs; both cutting left a run alone between them.
+    path = Path().move_to(9, 9.75).cubic_to(5.75, 39.75, 47, 35.25, 36.25, 56.75)
+    assert wobble(frozenset(line_cells(path)), 1) == 0
+
+
+def test_the_rounding_of_a_circle_leaves_its_steps_in_order() -> None:
+    # Regression (audit, 06/11): the rounding read as bends, and each cut left a wobble.
+    assert wobble(frozenset(line_cells(rounded_circle())), 1) == 0
+
+
+def test_a_closed_shape_stays_on_its_path_wherever_its_contour_starts() -> None:
+    # Regression (audit, 06/11): from the wrong point, the whole line moved by 13 pixels.
+    around = traced(dented_circle(0))
+    for start in (0, 15):
+        cells = line_cells(dented_circle(start))
+        worst = max(distance_to_line((x + 0.5, y + 0.5), around) for x, y in cells)
+        assert worst <= 2, f"from {start}"
+
+
+def mirrored(path: Path, across: Transform, flip: Callable[[Cell], Cell]) -> tuple[Cells, Cells]:
+    """The line of ``path`` drawn in the mirror, and the line of ``path`` turned by ``flip``."""
+    return frozenset(line_cells(path.transformed(across))), frozenset(map(flip, line_cells(path)))
+
+
+def test_a_flower_in_a_mirror_left_to_right_is_drawn_in_the_mirror() -> None:
+    # Regression (audit, 07/11): the side of a bend went by the order of the cells' x, which a
+    # mirror turns around, so the cut moved to the other end of its run.
+    across = Transform.scale(-1, 1).then(Transform.translate(80, 0))
+    drawn, expected = mirrored(flower(3, 20, 0.3, 36.3, 0), across, lambda c: (79 - c[0], c[1]))
+    assert drawn == expected
+
+
+def test_a_flower_in_a_mirror_top_to_bottom_is_drawn_in_the_mirror() -> None:
+    # The cells' y decided only where their x tied, as along a column (audit, 07/11).
+    across = Transform.scale(1, -1).then(Transform.translate(0, 90))
+    drawn, expected = mirrored(flower(3, 21, 0.22, 33.3, 4.9), across, lambda c: (c[0], 89 - c[1]))
+    assert drawn == expected
+
+
+def test_the_pixel_that_marks_a_bend_does_not_depend_on_a_mirror() -> None:
+    # Regression (audit, 07/11): of the pixels near a bend, the smallest by coordinates marked it,
+    # and in the mirror that was a pixel on the other side of the cut.
+    count = 318
+    angles = [index / count * math.tau for index in range(count)]
+    radii = [50.7 * (1 + 0.35 * math.sin(6 * angle + 4.53)) for angle in angles]
+    path = polygon(
+        [(90 + r * math.cos(a), 90 + r * math.sin(a)) for r, a in zip(radii, angles, strict=True)]
+    )
+    across = Transform.scale(-1, 1).then(Transform.translate(180, 0))
+    drawn, expected = mirrored(path, across, lambda c: (179 - c[0], c[1]))
+    assert drawn == expected
+
+
+_WIDE = st.integers(24, 60)
+_LEANS = st.floats(0.1, 0.6)
+_OFFSETS = st.integers(0, 15).map(lambda eighths: eighths / 8)
+
+
+@given(_WIDE, _WIDE, _LEANS, _LEANS, _OFFSETS)
+@example(50, 26, 0.4375, 0.3671875, 0.125)
+def test_no_cell_of_an_s_curve_leaves_its_path(
+    wide: int, tall: int, lean: float, back: float, offset: float
+) -> None:
+    # Property (ADR-0006). Three pixels, a ceiling Mateus accepted (07/11), and not two: softening
+    # an abrupt step (steps._soften) takes the @example to 2.375 px, 1.43 px and 2 abrupt steps
+    # without it. Of 6,000 random S, 2 pass 2 px (5,412 on main, unsorted by bends); the worst
+    # found, climbing from the example, is 2.49 px at (49, 24, 0.4118, 0.3870, 1.125).
+    path = s_curve(wide, tall, lean, back).transformed(Transform.translate(offset, offset))
+    points = traced(path)
+    worst = max(distance_to_line((x + 0.5, y + 0.5), points) for x, y in line_cells(path))
+    assert worst <= 3
+
+
+@given(_WIDE, _WIDE, _LEANS, _LEANS, _OFFSETS)
+def test_an_s_curve_is_the_same_both_ways(
+    wide: int, tall: int, lean: float, back: float, offset: float
+) -> None:
+    # Property (ADR-0006): the two sides of a bend do not depend on which end was drawn first. A
+    # mirror-even S ties when dropping an L, and that tie goes by the way the line runs, as on main.
+    _ = assume(lean != back)
+    moved = s_curve(wide, tall, lean, back).transformed(Transform.translate(offset, offset))
+    points = moved.contours()[0].points
+    _ = assume(not any(_on_an_edge(value) for point in points for value in point))
+    forward = contour_line(Contour(points, closed=False))
+    backward = contour_line(Contour(points[::-1], closed=False))
+    assert set(forward) == set(backward)
