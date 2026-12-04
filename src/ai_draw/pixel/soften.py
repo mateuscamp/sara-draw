@@ -33,12 +33,15 @@ def _cells_along(run: list[Step], axis: int) -> int | None:
 def _reach(stretch: Stretch, index: int, axis: int) -> float | None:
     """A run's length as the eye reads it: half of it on top of a round shape.
 
-    The top is the run whose diagonals turn back across ``axis``: both sides share it.
+    The top is the run whose diagonals turn back across ``axis``: both sides share it. A run
+    that goes against the diagonal after it, where a line crosses itself, has no length to trade:
+    the step it would give is not among its own (audit, 03/12).
     """
-    length = _cells_along(stretch.runs[index], axis)
+    run = stretch.runs[index]
+    length = _cells_along(run, axis)
     before = stretch.diagonal_before(index)
     after = stretch.diagonals[index] if index < len(stretch.diagonals) else None
-    if length is None or before is None or after is None:
+    if length is None or before is None or after is None or not stretch.fits(run, after):
         return None
     if before == after:
         return length
