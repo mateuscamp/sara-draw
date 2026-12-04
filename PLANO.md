@@ -591,6 +591,16 @@ Pendente da ordenação por inflexão (06/11):
   6,2 s e a árvore desta tarefa 8,7 s;
 - linha aberta com os pontos em grade quase nunca sai espelhada, nem igual lida ao contrário:
   ondas e S arredondados a 1/4 de pixel, 199 de 200 e 400 de 400, como no `main`;
+- simetria da linha aberta no espelho (revisão e auditoria de 03/12, decisão do Mateus: publicar e
+  anotar). Em 3.000 S sorteados, 27 saem diferentes do espelho (29 antes da ordenação por
+  inflexão): 16 de 811 com ponto sobre a borda de um pixel e 11 de 2.189 sem. Em todos a linha
+  já sai assimétrica antes de `even_out_steps`, por três regras de `line.py` que a ordenação não
+  tocou: sobre a borda, o lado do sentido da linha (B6, mantido de propósito); fora dela, o
+  desempate de `_drop_l_corners` pelas coordenadas da célula (9 de 11) e o empate no meio de
+  `_between`, decidido a partir da célula menor (2 de 11). A ordenação muda só quais curvas
+  mostram isso: o S inteiro num bloco às vezes apagava a diferença, e o corte na inflexão às
+  vezes a deixa passar ((48, 41, 0,275, 0,05) deslocado 1,75 e (40, 26, 0,275, 0,175) deslocado
+  0,5 eram simétricos antes). Corrigir na raiz é rever o B6 e os dois desempates, com ADR;
 - o empate de `_block_starts` arredonda a distância a 9 casas, e um empate exato cuja distância
   cai na meia unidade da 9ª casa ainda se separa no espelho: só com coordenadas de 5 casas ou
   mais, num caso construído pela auditoria (76 de 200); não visto nos corpora medidos. Comparar com
