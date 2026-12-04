@@ -373,7 +373,7 @@ def test_no_cell_of_an_s_curve_leaves_its_path(
     wide: int, tall: int, lean: float, back: float, offset: float
 ) -> None:
     # Property (ADR-0006). Three pixels, a ceiling Mateus accepted (07/11), and not two: softening
-    # an abrupt step (steps._soften) takes the @example to 2.375 px, 1.43 px and 2 abrupt steps
+    # an abrupt step (soften.soften) takes the @example to 2.375 px, 1.43 px and 2 abrupt steps
     # without it. Of 6,000 random S, 2 pass 2 px (5,412 on main, unsorted by bends); the worst
     # found, climbing from the example, is 2.49 px at (49, 24, 0.4118, 0.3870, 1.125).
     path = s_curve(wide, tall, lean, back).transformed(Transform.translate(offset, offset))

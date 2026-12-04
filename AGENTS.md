@@ -130,7 +130,7 @@ src/ai_draw/
   errors/     DrawingError e família    (não importa nada)
   geometry/   path, transform, midline, turns  (Python puro)
   grid/       canvas, arrays, noise, rows, outline, compare, palette   (numpy)
-  pixel/      scan, fill, thin, line, steps, stroke, rounded, cleanup, defects
+  pixel/      scan, fill, thin, line, runs, steps, soften, stroke, rounded, cleanup, defects
   smooth/     coverage (fill), stroke    (referência: FreeType 32×, tests/support)
   io/         png, scene, live          (único com disco e PIL)
   cli.py
