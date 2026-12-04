@@ -106,7 +106,9 @@ def _join(
     mx, my = mx / length, my / length
     cosine = mx * after[0] + my * after[1]
     inner = turn * outer_turn < 0
-    if inner and cosine > 0 and half * math.sqrt(1 - cosine * cosine) / cosine <= room:
+    # Two normals of a straight stretch come out 2e-16 past parallel: 1 - cos^2 is then below 0.
+    sine = math.sqrt(max(0.0, 1 - cosine * cosine))
+    if inner and cosine > 0 and half * sine / cosine <= room:
         return [(point[0] + mx * half / cosine, point[1] + my * half / cosine)]
     if inner:
         return [first, point, last]

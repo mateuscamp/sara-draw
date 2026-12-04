@@ -89,3 +89,13 @@ def test_a_lone_point_is_a_whole_round_dot() -> None:
     rows = coverage(stroke_outline(Path().move_to(5, 5), 2), 10, 10)
     assert area(rows) == pytest.approx(math.pi, rel=0.005)
     assert rows[4][4] == pytest.approx(rows[4][5], abs=1 / 255)
+
+
+def test_a_point_in_the_middle_of_a_straight_stretch_strokes_like_the_stretch() -> None:
+    # Regression (review, 04/11): the two normals at a point in a line came out 2e-16 past
+    # parallel, and the square root of 1 - cos^2 raised a bare math domain error.
+    through = Path().move_to(3.25, 9.25).line_to(3.75, 8).line_to(5.25, 4.25)
+    straight = Path().move_to(3.25, 9.25).line_to(5.25, 4.25)
+    drawn = coverage(stroke_outline(through, 2), 10, 12)
+    expected = coverage(stroke_outline(straight, 2), 10, 12)
+    assert drawn == [pytest.approx(row, abs=ONE_STEP) for row in expected]
