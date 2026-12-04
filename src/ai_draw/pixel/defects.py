@@ -1,10 +1,13 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Defect detectors: the mistakes a pixel artist avoids, each counted as a number.
 
-They measure and never change a pixel. Every detector is 0 on clean pixel art, so the bench
-(``tests/bench``) can hold the score of the rasterizer and only let it go down.
+They measure and never change a pixel. Every detector but ``stray_cells`` is 0 on clean pixel
+art; that one also counts what keeping a wide circle's steps in order costs its place
+(ADR-0008). The bench (``tests/bench``) holds the score of the rasterizer and only lets it go
+down.
 
-They read a set of cells, ``(x, y)`` pairs, which ``cells_of`` takes from a canvas:
+They read a set of cells, ``(x, y)`` pairs, which ``cells_of`` takes from a canvas, and
+``stray_cells`` also the path those cells should follow:
 
     >>> from ai_draw.grid.rows import from_rows
     >>> line = cells_of(from_rows(["#..", "##.", ".##"], {"#": (0, 0, 0, 255)}))
@@ -19,8 +22,10 @@ from collections import Counter
 from typing import TYPE_CHECKING
 
 from ai_draw.errors import SettingError
+from ai_draw.geometry.midline import distance_to_line
 
 if TYPE_CHECKING:
+    from ai_draw.geometry.path import Point
     from ai_draw.grid.canvas import Canvas, Color
 
 Cell = tuple[int, int]
@@ -28,6 +33,9 @@ Cells = frozenset[Cell]
 
 # A step this long or longer may be abrupt; 2 against 1 is how any curve leaves a straight run.
 _ABRUPT_FROM = 3
+# How far from its path a pixel's center can lie and still be on the line. Sorted steps take this
+# much off a wide circle with no defect to show: 1.0 counted the clean circles (decision, 07/11).
+_STRAY_FROM = 1.5
 _EIGHT = tuple((dx, dy) for dx, dy in itertools.product((-1, 0, 1), repeat=2) if dx or dy)
 
 
@@ -334,3 +342,24 @@ def abrupt_steps(cells: Cells) -> int:
     1
     """
     return _abrupt_on(cells, by_rows=True) + _abrupt_on(cells, by_rows=False)
+
+
+def stray_cells(cells: Cells, line: tuple[Point, ...]) -> int:
+    """Count the cells whose center is over 1.5 pixels from ``line``, the path they should follow.
+
+    The other detectors read the cells alone, so a line in the wrong place passes them all: it
+    comes out clean, with no L and even steps (audit, 04/11). Not every clean line counts 0
+    here. Keeping a circle's steps in order moves it off its path, more the wider it is and by
+    where its center falls: 0.49 at radius 20; at radius 100, 1.375 with the center on a pixel
+    corner and 1.72 a quarter pixel off; past 1.5 for some radii from 69 on, and on a corner from
+    79 on. The bench counts it at radii 16 and 100 only, centered on a corner: 0 (``PLANO.md``).
+
+    >>> from ai_draw.grid.rows import from_rows
+    >>> below = cells_of(from_rows(["...", "...", "###"], {"#": (0, 0, 0, 255)}))
+    >>> stray_cells(below, ((0.0, 0.5), (3.0, 0.5)))
+    3
+    """
+    if not line:
+        message = f"line={line!r}, expected at least one point"
+        raise SettingError(message)
+    return sum(1 for x, y in cells if distance_to_line((x + 0.5, y + 0.5), line) > _STRAY_FROM)

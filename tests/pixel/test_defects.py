@@ -14,6 +14,7 @@ from ai_draw.pixel.defects import (
     components,
     l_corners,
     orphans,
+    stray_cells,
     thickness_defects,
     uneven_steps,
     wobble,
@@ -194,3 +195,35 @@ def test_the_top_of_a_round_shape_counts_half_its_length() -> None:
 def test_corners_and_straight_lines_have_no_abrupt_step() -> None:
     assert abrupt_steps(cells("#########", "#.......#", "#########")) == 0
     assert abrupt_steps(cells("###......", "...###...", "......###")) == 0
+
+
+TOP_ROW = ((0.0, 0.5), (8.0, 0.5))
+
+
+def test_a_cell_far_from_its_line_strays() -> None:
+    assert stray_cells(cells("........", "........", "##......"), TOP_ROW) == 2
+
+
+def test_a_cell_a_pixel_and_a_half_from_its_line_does_not_stray() -> None:
+    # Sorting steps moves a wide circle off its path with no defect to show: r 100 reaches 1.37.
+    assert stray_cells(cells("........", "##......"), ((0.0, 0.0), (8.0, 0.0))) == 0
+
+
+def test_a_cell_just_past_a_pixel_and_a_half_strays() -> None:
+    assert stray_cells(cells("........", "##......"), ((0.0, -0.01), (8.0, -0.01))) == 2
+
+
+def test_a_cell_on_its_line_or_a_pixel_from_it_does_not_stray() -> None:
+    assert stray_cells(cells("########"), TOP_ROW) == 0
+    assert stray_cells(cells("........", "########"), TOP_ROW) == 0
+
+
+def test_only_the_stray_detector_sees_a_clean_line_out_of_place() -> None:
+    moved = cells("........", "........", "###.....", "...###..")
+    clean = (l_corners(moved), wobble(moved, 1), abrupt_steps(moved), orphans(moved))
+    assert (clean, stray_cells(moved, TOP_ROW)) == ((0, 0, 0, 0), 6)
+
+
+def test_stray_cells_refuses_a_line_with_no_points() -> None:
+    with pytest.raises(SettingError, match="line"):
+        _ = stray_cells(cells("#"), ())
