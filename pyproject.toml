@@ -10,7 +10,7 @@ requires-python = ">=3.11"
 dependencies = ["numpy>=2.1", "pillow>=11"]
 
 [project.urls]
-Repository = "https://github.com/mateuscamp/ai-draw"
+Repository = "https://github.com/mateuscamp/sara-draw"
 
 [project.scripts]
 ai-draw = "ai_draw.cli:main"
