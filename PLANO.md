@@ -549,6 +549,24 @@ achou estão resolvidos, cada um com o contraexemplo como `@example`. Fica a eli
 raio, `ellipse(40, 40, 1, 1.5)`, assimétrica em 2 células: abaixo de 20 pixels vale a escolha
 pixel a pixel (README, "Limits").
 
+Teste de uso de 06/12 (instalar do GitHub num ambiente limpo, o trecho "Use" do README, a CLI
+com entrada boa e ruim, uma cena nova e 4.500 formas sorteadas em `fill` e `stroke`, pixel e
+suave, 18.000 chamadas): nenhuma exceção fora da família e nenhuma chamada acima de 5 s.
+Corrigidos: `Transform.rotate(inf)` (`math domain error`), `Canvas(5 / 2, 4)` (`TypeError`),
+`enlarged(2.5)` (cortava para 2 calado) e a mensagem de `lint --line` com cor ilegível. Ficam:
+- decisão do Mateus: a versão é `0.0.0` e não há tag, então não dá para fixar uma versão na
+  instalação; o pacote e o comando são `ai-draw` e o repositório é `sara-draw`; o repositório
+  está sem descrição no GitHub;
+- o `lint` de um PNG ampliado conta cada pixel da arte como um bloco (o anel do README a 8x: 48 L
+  e 9.216 de espessura). O README agora avisa; ler a figura reduzida (`--scale N`) seria `feat:`;
+- não há como desenhar um canvas sobre outro (a cena que junta um mapa de caracteres e uma forma
+  com contorno precisa de `canvas.pixels` e numpy): seria `feat:` em `grid/`;
+- tipo errado (texto no lugar de número, `None` no lugar de cor, `paint(1.5, 1)`) ainda levanta
+  `TypeError` ou `IndexError`: o verificador de tipos pega antes; `near` negativo é aceito e não
+  acha par nenhum; `ellipse` e `rect` aceitam raio e lado zero ou negativo;
+- `ai-draw watch` de um arquivo que não existe diz o erro uma vez ("kept the last good picture",
+  sem ter havido figura) e fica esperando o arquivo aparecer; não há `ai-draw --version`.
+
 Pendente da ordenação por inflexão (06/11):
 - o `_soften` tira a linha mais de 1 px do lugar em 42 de 400 curvas em S, até 1,73, igual sem
   ordenar (0,6 sem ele na pior curva): é a mesma troca de degrau brusco por lugar das lentes abaixo;
@@ -653,7 +671,11 @@ Pendente da revisão de 04/11:
 - anel estreito perto de 45° ou 135° abre o furo (8 de 1.155); fendas cruzadas num disco ficam
   abertas, como manda a regra, com mais L: decisão do Mateus;
 - a fixture `exported_git_dir` roda `git init` antes de limpar o ambiente;
-- a promessa do README falha em arco fino acima de 180° e em U fino;
+- a promessa do README falha em arco fino acima de 180° e em U fino. Medido em 06/12, com faixas
+  de 0,2 a 0,9 px de largura: acima de 180°, 570 de 600 arcos saem com L (até 35 num só) e 200
+  de 300 com trecho de 2 px de espessura, sempre em uma peça; abaixo de 180°, 49 de 400 com 1 ou
+  2 L e nenhum dobrado; no U, 59 de 600 com trecho dobrado. O traço de 1 px pelo meio dos mesmos
+  arcos sai sem L (300 de 300). Está nos "Limits" do README; a correção fica em `thin`/`midline`;
 - custo: forma fina muito maior que o canvas (4 s), 1.600 contornos finos diagonais (2,7 s),
   estrela de 4.000 vértices (2,2 s); 9 mutantes sobreviventes da auditoria, reavaliar;
 - decisão do Mateus: partícula sem comprimento, como `rect(3.2, 3.2, 0.05, 0.05)`, pinta 1 pixel;

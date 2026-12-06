@@ -79,9 +79,14 @@ ai-draw palette examples/pixel/coin.py --near 10
 ai-draw lint sprite.png --line '#26202e'
 ```
 
-`watch` redraws on every save and shows the picture in [imv](https://sr.ht/~exec64/imv/).
-`lint` counts pixel-art defects in any PNG, drawn by hand, by an AI or by ai-draw, and exits
-with 1 when it finds one, so it can guard a build.
+The scenes in `examples/` come with the repository, not with the installed package: clone it
+to run them, or point the commands at a scene of your own.
+
+`watch` redraws on every save and shows the picture in [imv](https://sr.ht/~exec64/imv/);
+with `--no-viewer` it only rewrites the PNG. `lint` counts pixel-art defects in any PNG, drawn
+by hand, by an AI or by ai-draw, and exits with 1 when it finds one, so it can guard a build.
+It reads one pixel of the file as one pixel of the art: a picture enlarged 8 times reads as
+lines 8 pixels thick, so lint the picture at its drawn size, before `--scale`.
 
 ## What is in it
 
@@ -133,6 +138,12 @@ with 1 when it finds one, so it can guard a build.
   seam where they meet. Draw them as one contour, or in the same direction.
 - A shape a little over one pixel wide that lies along pixel edges can miss every pixel
   center and fill as nothing; only a shape thinner than a pixel all along becomes a line.
+- A thin shape bent past a half turn is not a clean line. A band under a pixel wide along an
+  arc of more than 180 degrees comes out in one piece, but with L corners (570 of 600 arcs
+  measured, up to 35 in one) and, in 200 of 300, with a stretch two pixels thick; under 180
+  degrees, 49 of 400 have one or two L corners and none is doubled. A thin U doubles a stretch
+  in 59 of 600. Stroke the middle of such a shape with `ai_draw.pixel.stroke` instead: the same
+  arcs, stroked, have no L corner.
 - Thin contours cancel out only when they have the same points. Two that overlap in part both
   stay lines, under even-odd too.
 - A thin contour whose middle line stays on the shapes and cuts them is a hole and draws no
