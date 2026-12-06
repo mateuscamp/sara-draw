@@ -147,7 +147,10 @@ lines 8 pixels thick, so lint the picture at its drawn size, before `--scale`.
   arcs with no L corner.
 - `lint` counts L corners only on a line one pixel wide: the rule is that line's, and a clean
   stroke two pixels wide has them too, 48 on the ring of "Use" above. With `--width 2` or more
-  it checks wobble, thickness and extra pieces.
+  it checks wobble, thickness and extra pieces, and those miss a bump one pixel high on the edge
+  of the stroke when it is from two pixels long to as long as the stroke is wide: on a straight
+  bar, in every place tried. A bump longer than the width is counted, and so is one a single
+  pixel long, except at the ends of the bar.
 - Thin contours cancel out only when they have the same points. Two that overlap in part both
   stay lines, under even-odd too.
 - A thin contour whose middle line stays on the shapes and cuts them is a hole and draws no

@@ -567,6 +567,16 @@ em `swappable`) e a correção dos números abaixo. Ficam:
   `--width 2`; anéis de raio 8, 12 e 20 davam 32, 48 e 68 com 2 px e 32, 48 e 88 com 3 e 4 px, e
   0 com 1 px (auditoria, achado A1). Agora o L só entra na lista com largura 1; `wobble`,
   espessura e peças continuam. Contar o L na linha do meio de um traço largo não foi feito;
+- o preço dessa decisão (auditoria do diff, 06/12; Mateus: publicar com o limite escrito): em
+  traço largo reto o L era o único contador que acusava a saliência de 1 px de altura com 2 px
+  ou mais de comprimento, e ela agora sai com 0. Numa barra reta de 30 px, saliência em cima ou
+  embaixo, em todas as posições: com 2 px de largura, a de 2 px passa calada em 58 de 58; com 3
+  px, as de 2 e 3 (58 de 58 e 56 de 56); com 4 px, as de 2, 3 e 4 (58, 56 e 54). A de 1 px só
+  escapa nas 4 pontas (4 de 60), e a mais comprida que a largura é sempre acusada (0 de 54 a 56).
+  O `wobble` só vê a, b, a e a espessura só vê bloco de `width + 1`. Está nos "Limits"; um
+  contador de degrau de borda para traço largo seria `feat:` em `pixel/defects.py`, com bancada;
+- preexistente (revisão de 06/12): linha de 2 px conferida sem `--width` dá 48 L e 144 de
+  espessura, e nada diz que a largura declarada está errada;
 - tamanho inteiro absurdo sai da família: `Canvas(2**40, 2**40)` e `Canvas(1e300, 1)` levantam o
   `ValueError` puro do numpy, e `enlarged(1e300)` um `OverflowError` (auditoria, P1);
 - não há como desenhar um canvas sobre outro (a cena que junta um mapa de caracteres e uma forma
