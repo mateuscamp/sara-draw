@@ -2,6 +2,7 @@
 import numpy as np
 import pytest
 
+from ai_draw.errors import CanvasError, SettingError
 from ai_draw.grid.canvas import CLEAR, Canvas, Color
 from ai_draw.grid.rows import to_rows
 
@@ -20,6 +21,20 @@ def test_new_canvas_is_transparent_with_rows_first() -> None:
 def test_canvas_needs_positive_size(width: int, height: int) -> None:
     with pytest.raises(ValueError, match="expected positive"):
         _ = Canvas(width, height)
+
+
+@pytest.mark.parametrize(("width", "height"), [(2.5, 4), (4, 2.5)])
+def test_canvas_refuses_a_size_that_is_not_whole(width: float, height: float) -> None:
+    # Regression (06/12): 5 / 2 reached numpy and raised a bare TypeError.
+    with pytest.raises(CanvasError, match="expected positive integers"):
+        _ = Canvas(width, height)  # pyright: ignore[reportArgumentType]  # motivo: the bad value is the point
+
+
+def test_canvas_takes_a_whole_size_written_as_a_float() -> None:
+    # Regression (06/12): 32 / 2 is 16.0 in Python, and numpy refused it with a TypeError.
+    canvas = Canvas(32 / 2, 8.0)  # pyright: ignore[reportArgumentType]  # motivo: untyped callers pass floats
+    assert (canvas.width, canvas.height, canvas.pixels.shape) == (16, 8, (8, 16, 4))
+    assert isinstance(canvas.width, int)
 
 
 @pytest.mark.parametrize("color", [(256, 0, 0, 255), (0, 0, -1, 255), (0, 0, 0)])
@@ -64,6 +79,19 @@ def test_enlarged_repeats_each_pixel() -> None:
 def test_enlarged_needs_a_positive_integer() -> None:
     with pytest.raises(ValueError, match="factor"):
         _ = Canvas(1, 1).enlarged(0)
+
+
+def test_enlarged_refuses_a_factor_that_is_not_whole() -> None:
+    # Regression (06/12): 2.5 was cut to 2 without a word, against the error's own text.
+    with pytest.raises(SettingError, match=r"factor=2\.5, expected an integer"):
+        _ = Canvas(2, 1).enlarged(2.5)  # pyright: ignore[reportArgumentType]  # motivo: the bad value is the point
+
+
+def test_enlarged_takes_a_whole_factor_written_as_a_float() -> None:
+    canvas = Canvas(2, 1)
+    canvas.paint(0, 0, RED)
+    enlarged = canvas.enlarged(4 / 2)  # pyright: ignore[reportArgumentType]  # motivo: untyped callers pass floats
+    assert to_rows(enlarged, LEGEND) == ["##..", "##.."]
 
 
 def test_from_pixels_copies_the_array() -> None:

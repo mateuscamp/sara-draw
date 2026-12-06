@@ -59,17 +59,24 @@ def check_pixel_color(color: Color) -> Color:
     return color
 
 
+def _is_whole(number: float) -> bool:
+    """Whether ``number`` has no fraction: 16 and 16.0 do not, 2.5 and NaN do."""
+    return float(number).is_integer()
+
+
 class Canvas:
     """A ``height x width x 4`` array of ``uint8``, rows first, wrapped with drawing calls."""
 
     def __init__(self, width: int, height: int) -> None:
         """A transparent canvas of ``width`` by ``height`` pixels."""
-        if width < 1 or height < 1:
+        if width < 1 or height < 1 or not (_is_whole(width) and _is_whole(height)):
             message = f"size={width}x{height}, expected positive integers"
             raise CanvasError(message)
-        self._width: int = width
-        self._height: int = height
-        self.pixels: NDArray[np.uint8] = np.zeros((height, width, _CHANNELS), dtype=np.uint8)
+        # 16.0, from a division in an untyped caller, would reach numpy as a float.
+        self._width: int = int(width)
+        self._height: int = int(height)
+        shape = (self._height, self._width, _CHANNELS)
+        self.pixels: NDArray[np.uint8] = np.zeros(shape, dtype=np.uint8)
 
     @staticmethod
     def from_pixels(pixels: NDArray[np.uint8]) -> Canvas:
@@ -125,7 +132,8 @@ class Canvas:
 
     def enlarged(self, factor: int) -> Canvas:
         """Copy with every pixel repeated ``factor`` times on each axis (nearest neighbor)."""
-        if factor < 1:
+        # numpy cuts 2.5 down to 2 without a word.
+        if factor < 1 or not _is_whole(factor):
             message = f"factor={factor!r}, expected an integer >= 1"
             raise SettingError(message)
         return Canvas.from_pixels(self.pixels.repeat(factor, axis=0).repeat(factor, axis=1))
