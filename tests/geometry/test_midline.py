@@ -1,5 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-only
-from ai_draw.geometry.midline import midline, straightened
+import math
+
+import pytest
+
+from ai_draw.geometry.midline import distance_to_line, midline, straightened
 from ai_draw.geometry.path import Path, Point, ellipse, polygon, rect
 
 
@@ -55,3 +59,62 @@ def test_a_line_near_its_chord_becomes_the_chord() -> None:
 def test_a_line_that_bends_away_from_its_chord_stays() -> None:
     bent = ((0.0, 0.0), (5.0, 0.3), (10.0, 0.0))
     assert straightened(bent, 0.25) == bent
+
+
+def test_a_thin_u_has_a_middle_line_from_one_tip_to_the_other() -> None:
+    # Regression (06/12): the farthest vertices of a U are a tip and the opposite corner, not its
+    # two tips; it read as wide, was sampled at pixel centers and often filled as nothing.
+    outer = [(2, 1), (2, 9), (12, 9), (12, 1)]
+    inner = [(11.6, 1), (11.6, 8.6), (2.4, 8.6), (2.4, 1)]
+    line = midline((*outer, *inner), 1)
+    assert line is not None
+    ends = sorted([line[0], line[-1]])
+    assert ends == [pytest.approx((2.2, 1)), pytest.approx((11.8, 1))]
+    assert distance_to_line((7, 8.8), line) < 0.25
+
+
+def test_a_thin_arc_past_a_half_turn_has_a_middle_line_along_it() -> None:
+    # Regression (06/12): the same reading, on a band of 270 degrees around the origin.
+    angles = [math.radians(270 * step / 48) for step in range(49)]
+    outer = [(8.2 * math.cos(a), 8.2 * math.sin(a)) for a in angles]
+    inner = [(7.8 * math.cos(a), 7.8 * math.sin(a)) for a in reversed(angles)]
+    line = midline((*outer, *inner), 1)
+    assert line is not None
+    assert all(abs(math.hypot(x, y) - 8) < 0.25 for x, y in line)
+    # On a band cut this fine an end lands on its corner, as it does on a short arc.
+    low, right = sorted([line[0], line[-1]])
+    assert math.dist(low, (0, -8)) < 0.25
+    assert math.dist(right, (8, 0)) < 0.25
+
+
+def test_a_thin_u_with_a_vertex_given_twice_has_the_same_middle_line() -> None:
+    # A repeated vertex has an edge of no length, and the turn at it would go unseen.
+    outer = [(2, 1), (2, 9), (12, 9), (12, 1)]
+    inner = [(11.6, 1), (11.6, 8.6), (2.4, 8.6), (2.4, 1)]
+    once = midline((*outer, *inner), 1)
+    twice = midline(((2, 1), *outer, (11.6, 1), *inner, (2.4, 1)), 1)
+    assert once is not None
+    assert twice == once
+
+
+def test_a_thin_u_closed_on_its_first_vertex_has_the_same_middle_line() -> None:
+    # The same, across the seam: the last vertex repeats the first.
+    outer = [(2, 1), (2, 9), (12, 9), (12, 1)]
+    inner = [(11.6, 1), (11.6, 8.6), (2.4, 8.6), (2.4, 1)]
+    once = midline((*outer, *inner), 1)
+    assert once is not None
+    assert midline((*outer, *inner, outer[0]), 1) == once
+
+
+@pytest.mark.parametrize("start", range(8))
+@pytest.mark.parametrize("turned", [False, True])
+def test_a_thin_u_has_the_same_ends_wherever_its_contour_starts(
+    start: int, *, turned: bool
+) -> None:
+    # One end is blunt and the other a point: both corners of the blunt one turn back more than
+    # the point does, and the second end must still be the point, on either side of the seam.
+    outline = [(2, 1), (2, 9), (12, 9), (12, 1), (11.6, 3), (11.6, 8.6), (2.4, 8.6), (2.4, 1)]
+    contour = [*outline[start:], *outline[:start]]
+    line = midline(contour[::-1] if turned else contour, 1)
+    assert line is not None
+    assert sorted([line[0], line[-1]]) == [pytest.approx((2.2, 1)), pytest.approx((12, 1))]

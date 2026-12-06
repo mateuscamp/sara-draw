@@ -38,9 +38,10 @@ def midline(points: Sequence[Point], width: float) -> tuple[Point, ...] | None:
     """
     if not _could_be_thin(points, width):
         return None
-    near, far = _sides(points, *_far_ends(points))
-    if _apart(near, far, width):
+    sides = _thin_sides(points, width)
+    if sides is None:
         return None
+    near, far = sides
     middles = _middles(near, far) or [_halfway(near[0], near[-1])]
     start = _end(near, far, width, middles[0])
     finish = _end(near[::-1], far[::-1], width, middles[-1])
@@ -87,6 +88,25 @@ def _could_be_thin(points: Sequence[Point], width: float) -> bool:
     return 0 < area < width * around / 2
 
 
+def _thin_sides(points: Sequence[Point], width: float) -> tuple[list[Point], list[Point]] | None:
+    """The two sides, if they stay within ``width`` of each other all along.
+
+    The two vertices farthest apart are the ends of a shape that bends little. Bent past a
+    half turn (a U, an arc of 270 degrees) they are not: split there, each side holds a piece
+    of both and they look far apart, so the shape was sampled as nothing or as its own outline
+    (06/12). The ends are then looked for where the outline turns back.
+    """
+    straight = _sides(points, *_far_ends(points))
+    if not _apart(*straight, width):
+        return straight
+    outline = [point for point, _ in itertools.groupby(points)]
+    ends = _turned_ends(outline[: -1 if outline[0] == outline[-1] else None], width)
+    if ends is None:
+        return None
+    bent = _sides(*ends)
+    return None if _apart(*bent, width) else bent
+
+
 def _far_ends(points: Sequence[Point]) -> tuple[int, int]:
     """The two ends, by index: an end is the vertex farthest from the other."""
     first = _farthest(points, points[0])
@@ -105,6 +125,59 @@ def _sides(points: Sequence[Point], first: int, last: int) -> tuple[list[Point],
 def _farthest(points: Sequence[Point], origin: Point) -> int:
     """The index of the point farthest from ``origin``; the first one on a tie."""
     return max(range(len(points)), key=lambda index: math.dist(points[index], origin))
+
+
+def _turned_ends(outline: list[Point], width: float) -> tuple[list[Point], int, int] | None:
+    """The outline and its two ends, by index: where it turns back the most within ``width``.
+
+    An end turns the outline half a turn within the shape's own width. A bend of the shape
+    turns one side as much as it turns the other the opposite way, far along the outline.
+    The second end is looked for more than a quarter of the way around from the first, so
+    that it is not the other corner of the same blunt end.
+    """
+    along = _lengths([*outline, outline[0]])
+    around = along.pop()
+    back = _turned_back(_turns(outline), along, around, width)
+    first = max(range(len(outline)), key=back.__getitem__)
+    away = [
+        index
+        for index, place in enumerate(along)
+        if around / 4 < (place - along[first]) % around < 3 * around / 4
+    ]
+    return (outline, first, max(away, key=back.__getitem__)) if away else None
+
+
+def _turns(outline: list[Point]) -> list[float]:
+    """The angle the outline turns by at each vertex, positive the way it goes around."""
+    count = len(outline)
+    angles = [
+        _turn(outline[index - 1], outline[index], outline[(index + 1) % count])
+        for index in range(count)
+    ]
+    way = 1.0 if math.fsum(angles) > 0 else -1.0
+    return [way * angle for angle in angles]
+
+
+def _turn(before: Point, at: Point, after: Point) -> float:
+    (bx, by), (ax, ay), (cx, cy) = before, at, after
+    in_x, in_y, out_x, out_y = ax - bx, ay - by, cx - ax, cy - ay
+    return math.atan2(in_x * out_y - in_y * out_x, in_x * out_x + in_y * out_y)
+
+
+def _turned_back(
+    turns: list[float], along: list[float], around: float, reach: float
+) -> list[float]:
+    """How much the outline turns within ``reach`` of each vertex, measured along it.
+
+    Three laps of running sums, so that a window across the first vertex is one difference.
+    """
+    laps = [place + lap * around for lap in (-1, 0, 1) for place in along]
+    summed = list(itertools.accumulate(turns * 3, initial=0.0))
+    return [
+        summed[bisect.bisect_right(laps, place + reach)]
+        - summed[bisect.bisect_left(laps, place - reach)]
+        for place in along
+    ]
 
 
 def _apart(near: list[Point], far: list[Point], width: float) -> bool:

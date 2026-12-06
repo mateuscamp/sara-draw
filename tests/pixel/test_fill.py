@@ -105,6 +105,33 @@ SLIT_ACROSS_A_SQUARE = [
 ]
 
 
+def test_a_thin_u_fills_as_the_line_along_its_middle() -> None:
+    # Regression (06/12): its band missed every pixel center, and the U filled as nothing.
+    outer = [(1.6, 0.2), (1.6, 5.9), (7.9, 5.9), (7.9, 0.2)]
+    inner = [(7.6, 0.2), (7.6, 5.6), (1.9, 5.6), (1.9, 0.2)]
+    assert filled(polygon([*outer, *inner]), (9, 7)) == [
+        ".#.....#.",
+        ".#.....#.",
+        ".#.....#.",
+        ".#.....#.",
+        ".#.....#.",
+        ".#######.",
+        ".........",
+    ]
+
+
+def test_a_thin_arc_past_a_half_turn_fills_as_a_clean_line() -> None:
+    # Regression (06/12): read as wide, it was sampled and bridged with its own outline, which
+    # doubled the line: 8 L corners on this band of 270 degrees.
+    angles = [math.radians(20 + 270 * step / 64) for step in range(65)]
+    outer = [(12.3 + 8.2 * math.cos(a), 12.2 + 8.2 * math.sin(a)) for a in angles]
+    inner = [(12.3 + 7.8 * math.cos(a), 12.2 + 7.8 * math.sin(a)) for a in reversed(angles)]
+    canvas = Canvas(24, 24)
+    fill(canvas, polygon([*outer, *inner]), INK)
+    cells = cells_of(canvas)
+    assert (l_corners(cells), components(cells)) == (0, 1)
+
+
 def test_a_thin_contour_that_crosses_a_shape_keeps_the_slit_it_cuts() -> None:
     # Regression (audit, 04/11): one point decided the whole contour, past the square here, and
     # the slit filled in.
