@@ -553,12 +553,22 @@ Teste de uso de 06/12 (instalar do GitHub num ambiente limpo, o trecho "Use" do 
 com entrada boa e ruim, uma cena nova e 4.500 formas sorteadas em `fill` e `stroke`, pixel e
 suave, 18.000 chamadas): nenhuma exceção fora da família e nenhuma chamada acima de 5 s.
 Corrigidos: `Transform.rotate(inf)` (`math domain error`), `Canvas(5 / 2, 4)` (`TypeError`),
-`enlarged(2.5)` (cortava para 2 calado) e a mensagem de `lint --line` com cor ilegível. Ficam:
+`enlarged(2.5)` (cortava para 2 calado) e a mensagem de `lint --line` com cor ilegível. A
+auditoria desse diff pediu três testes (tamanho e fator não finitos, altura inteira, corrida mista
+em `swappable`) e a correção dos números abaixo. Ficam:
 - decisão do Mateus: a versão é `0.0.0` e não há tag, então não dá para fixar uma versão na
   instalação; o pacote e o comando são `ai-draw` e o repositório é `sara-draw`; o repositório
   está sem descrição no GitHub;
-- o `lint` de um PNG ampliado conta cada pixel da arte como um bloco (o anel do README a 8x: 48 L
-  e 9.216 de espessura). O README agora avisa; ler a figura reduzida (`--scale N`) seria `feat:`;
+- o `lint` de um PNG ampliado conta cada pixel da arte como um bloco (o anel do README a 8x:
+  espessura de 9.216, contra 0 no tamanho desenhado com `--width 2`). O README agora avisa; ler a
+  figura reduzida (`--scale N`) seria `feat:`;
+- decisão do Mateus: o `lint` conta L sem olhar a largura (`lint._line` chama `l_corners(cells)`),
+  então o traço limpo de 2 px ou mais reprova. O anel do README dá 48 L no tamanho desenhado, com
+  `--width 2`; anéis de raio 8, 12 e 20 dão 32, 48 e 68 com 2 px e 32, 48 e 88 com 3 e 4 px, e 0
+  com 1 px. Já era assim antes de 06/12 (auditoria, achado A1). Está nos "Limits"; mudar a regra
+  (não contar L acima de 1 px, ou contar na linha do meio) é mudança em `pixel/`, com revisão;
+- tamanho inteiro absurdo sai da família: `Canvas(2**40, 2**40)` e `Canvas(1e300, 1)` levantam o
+  `ValueError` puro do numpy, e `enlarged(1e300)` um `OverflowError` (auditoria, P1);
 - não há como desenhar um canvas sobre outro (a cena que junta um mapa de caracteres e uma forma
   com contorno precisa de `canvas.pixels` e numpy): seria `feat:` em `grid/`;
 - tipo errado (texto no lugar de número, `None` no lugar de cor, `paint(1.5, 1)`) ainda levanta
@@ -671,11 +681,16 @@ Pendente da revisão de 04/11:
 - anel estreito perto de 45° ou 135° abre o furo (8 de 1.155); fendas cruzadas num disco ficam
   abertas, como manda a regra, com mais L: decisão do Mateus;
 - a fixture `exported_git_dir` roda `git init` antes de limpar o ambiente;
-- a promessa do README falha em arco fino acima de 180° e em U fino. Medido em 06/12, com faixas
-  de 0,2 a 0,9 px de largura: acima de 180°, 570 de 600 arcos saem com L (até 35 num só) e 200
-  de 300 com trecho de 2 px de espessura, sempre em uma peça; abaixo de 180°, 49 de 400 com 1 ou
-  2 L e nenhum dobrado; no U, 59 de 600 com trecho dobrado. O traço de 1 px pelo meio dos mesmos
-  arcos sai sem L (300 de 300). Está nos "Limits" do README; a correção fica em `thin`/`midline`;
+- a promessa do README falha em arco fino acima de 180° e em U fino. Medido em 06/12 numa amostra
+  só (semente 612, faixas de 0,2 a 0,9 px de largura, raio de 6 a 24, canvas de 64): de 600 arcos
+  de 180° a 350°, 578 saem com L (um deles com 54) e 430 com trecho de 2 px de espessura
+  (`thickness_defects`), todos em uma peça; de 600 arcos de 30° a 180°, 89 com 1 ou 2 L e nenhum
+  dobrado. O traço de 1 px pelo meio dos 1.200 arcos sai sem L. De 2.000 U de cantos retos (lados
+  de 8 a 40 px), 305 não pintam nada, quase todos com menos de 0,7 px de largura, e 208 saem com
+  trecho dobrado; o traço pelo meio dos 2.000 sai em uma peça. O U vazio é o pior dos dois: a
+  forma some sem erro. Está nos "Limits" do README; a correção fica em `thin`/`midline`. A
+  primeira medida deste item (570 de 600, "até 35 L", 59 U de 600) usava três amostras e contava
+  o U vazio como limpo: a auditoria achou 45 L com outra amostra, e a remedição achou os vazios;
 - custo: forma fina muito maior que o canvas (4 s), 1.600 contornos finos diagonais (2,7 s),
   estrela de 4.000 vértices (2,2 s); 9 mutantes sobreviventes da auditoria, reavaliar;
 - decisão do Mateus: partícula sem comprimento, como `rect(3.2, 3.2, 0.05, 0.05)`, pinta 1 pixel;

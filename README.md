@@ -138,12 +138,15 @@ lines 8 pixels thick, so lint the picture at its drawn size, before `--scale`.
   seam where they meet. Draw them as one contour, or in the same direction.
 - A shape a little over one pixel wide that lies along pixel edges can miss every pixel
   center and fill as nothing; only a shape thinner than a pixel all along becomes a line.
-- A thin shape bent past a half turn is not a clean line. A band under a pixel wide along an
-  arc of more than 180 degrees comes out in one piece, but with L corners (570 of 600 arcs
-  measured, up to 35 in one) and, in 200 of 300, with a stretch two pixels thick; under 180
-  degrees, 49 of 400 have one or two L corners and none is doubled. A thin U doubles a stretch
-  in 59 of 600. Stroke the middle of such a shape with `ai_draw.pixel.stroke` instead: the same
-  arcs, stroked, have no L corner.
+- A thin shape bent past a half turn is not a clean line. Of 600 bands under a pixel wide along
+  an arc of more than 180 degrees, 578 came out with L corners, dozens of them in the worst, and
+  430 with a stretch two pixels thick, all in one piece; of 600 along a shorter arc, 89 had one
+  or two L corners and none was doubled. A thin U with square corners can fill as nothing: 305
+  of 2,000 did, and 208 doubled a stretch. Stroke the middle of such a shape with
+  `ai_draw.pixel.stroke` instead: the same arcs and U shapes, stroked, come out in one piece, the
+  arcs with no L corner.
+- `lint` counts L corners as on a one-pixel line, whatever `--width` says: a clean stroke two
+  pixels wide or wider fails that check, with 48 on the ring of "Use" above.
 - Thin contours cancel out only when they have the same points. Two that overlap in part both
   stay lines, under even-odd too.
 - A thin contour whose middle line stays on the shapes and cuts them is a hole and draws no
