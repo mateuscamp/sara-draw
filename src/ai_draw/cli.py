@@ -71,7 +71,8 @@ def _parser() -> argparse.ArgumentParser:
     lint = commands.add_parser("lint", help="count pixel-art defects in a scene or a PNG")
     _ = lint.add_argument("scene", type=Path, help="scene .py or picture .png")
     _ = lint.add_argument("--line", type=_line_color, default=None, help="line color, #rrggbb")
-    _ = lint.add_argument("--width", type=int, default=1, help="line width in pixels")
+    width_help = "line width in pixels; L corners are counted at 1 only"
+    _ = lint.add_argument("--width", type=int, default=1, help=width_help)
     _ = lint.add_argument("--near", type=int, default=10, help="near colors tolerance")
     return parser
 

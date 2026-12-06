@@ -155,6 +155,16 @@ def test_lint_names_the_format_of_a_line_color_it_cannot_read(
     assert "hex='banana', expected #rrggbb" in capsys.readouterr().err
 
 
+def test_lint_help_says_which_width_has_its_l_corners_counted(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # Review (06/12): above one pixel the "L corners" line is gone, and only the README said so.
+    with pytest.raises(SystemExit) as stopped:
+        _ = main(["lint", "--help"])
+    assert stopped.value.code == 0
+    assert "L corners are counted at 1 only" in " ".join(capsys.readouterr().out.split())
+
+
 @pytest.mark.parametrize("command", ["lint", "render", "palette"])
 def test_a_scene_that_does_not_run_exits_2(
     tmp_path: Path, capsys: pytest.CaptureFixture[str], command: str
