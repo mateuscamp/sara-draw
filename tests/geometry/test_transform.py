@@ -58,6 +58,13 @@ def test_a_transform_that_is_not_finite_is_refused(build: Callable[[], Transform
         _ = build()
 
 
+@pytest.mark.parametrize("degrees", [math.inf, -math.inf, math.nan])
+def test_a_turn_that_is_not_finite_is_refused_by_its_angle(degrees: float) -> None:
+    # Regression (06/12): the sine of an infinite angle raised a bare "math domain error".
+    with pytest.raises(GeometryError, match=r"degrees=.*expected a finite"):
+        _ = Transform.rotate(degrees)
+
+
 def _transform(angle: float, sx: float, sy: float, dx: float, dy: float) -> Transform:
     return Transform.rotate(angle).then(Transform.scale(sx, sy)).then(Transform.translate(dx, dy))
 

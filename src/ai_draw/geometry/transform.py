@@ -74,6 +74,10 @@ class Transform:
         >>> Transform.rotate(90).apply(1, 0)
         (0.0, 1.0)
         """
+        if not math.isfinite(degrees):
+            # The sine of an infinite angle raises a bare ValueError, outside the family.
+            message = f"degrees={degrees!r}, expected a finite number"
+            raise GeometryError(message)
         sin, cos = _sin_cos(degrees)
         return Transform(a=cos, b=sin, c=-sin, d=cos)
 
