@@ -562,11 +562,11 @@ em `swappable`) e a correção dos números abaixo. Ficam:
 - o `lint` de um PNG ampliado conta cada pixel da arte como um bloco (o anel do README a 8x:
   espessura de 9.216, contra 0 no tamanho desenhado com `--width 2`). O README agora avisa; ler a
   figura reduzida (`--scale N`) seria `feat:`;
-- decisão do Mateus: o `lint` conta L sem olhar a largura (`lint._line` chama `l_corners(cells)`),
-  então o traço limpo de 2 px ou mais reprova. O anel do README dá 48 L no tamanho desenhado, com
-  `--width 2`; anéis de raio 8, 12 e 20 dão 32, 48 e 68 com 2 px e 32, 48 e 88 com 3 e 4 px, e 0
-  com 1 px. Já era assim antes de 06/12 (auditoria, achado A1). Está nos "Limits"; mudar a regra
-  (não contar L acima de 1 px, ou contar na linha do meio) é mudança em `pixel/`, com revisão;
+- resolvido em 06/12 (decisão do Mateus: não contar): o `lint` contava L sem olhar a largura, e o
+  traço limpo de 2 px ou mais reprovava. O anel do README dava 48 L no tamanho desenhado, com
+  `--width 2`; anéis de raio 8, 12 e 20 davam 32, 48 e 68 com 2 px e 32, 48 e 88 com 3 e 4 px, e
+  0 com 1 px (auditoria, achado A1). Agora o L só entra na lista com largura 1; `wobble`,
+  espessura e peças continuam. Contar o L na linha do meio de um traço largo não foi feito;
 - tamanho inteiro absurdo sai da família: `Canvas(2**40, 2**40)` e `Canvas(1e300, 1)` levantam o
   `ValueError` puro do numpy, e `enlarged(1e300)` um `OverflowError` (auditoria, P1);
 - não há como desenhar um canvas sobre outro (a cena que junta um mapa de caracteres e uma forma

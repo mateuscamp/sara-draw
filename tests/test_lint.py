@@ -2,9 +2,11 @@
 import pytest
 
 from ai_draw.errors import ColorError
+from ai_draw.geometry.path import ellipse
 from ai_draw.grid.canvas import Canvas, Color
 from ai_draw.grid.rows import from_rows
 from ai_draw.lint import Finding, lint
+from ai_draw.pixel.stroke import stroke
 
 INK: Color = (30, 20, 40, 255)
 SKIN: Color = (230, 180, 140, 255)
@@ -39,6 +41,15 @@ def test_a_line_color_adds_the_line_checks() -> None:
     assert found.get("L corners") == 3
     assert found.get("extra pieces") == 0
     assert set(found) >= {"wobble", "thickness"}
+
+
+def test_a_clean_stroke_two_pixels_wide_has_nothing_to_report() -> None:
+    # Regression (06/12): the L corner is a rule of the one-pixel line, and this ring counted 48.
+    ring = Canvas(32, 32)
+    stroke(ring, ellipse(16, 16, 12), INK, 2)
+    found = counts(lint(ring, line=INK, width=2))
+    assert "L corners" not in found
+    assert not any(found.values())
 
 
 def test_an_empty_canvas_is_clean() -> None:

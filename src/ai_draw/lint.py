@@ -8,7 +8,8 @@ Every check is a count that is 0 on clean pixel art, so ``ai-draw lint`` can fai
 - near colors: opaque colors at most ``near`` apart on every channel (one of them is a slip);
 
 and, given the color of a line (the outline, say) and its width, the line checks of
-``ai_draw.pixel.defects``: L corners, wobble, thickness and extra pieces.
+``ai_draw.pixel.defects``: wobble, thickness and extra pieces, and L corners when the line is
+one pixel wide.
 
     >>> from ai_draw.grid.rows import from_rows
     >>> legend = {"k": (30, 20, 40, 255), "s": (230, 180, 140, 255)}
@@ -73,8 +74,10 @@ def _line(canvas: Canvas, color: Color, width: int) -> list[Finding]:
         # A typo in the line color would zero every line check and pass as clean (audit A4).
         message = f"line color {to_hex(color)} is not in the picture, expected one of its colors"
         raise ColorError(message)
+    # The L corner is what doubles a one-pixel line; a clean wider stroke has them too.
+    corners = [Finding("L corners", l_corners(cells), "")] if width == 1 else []
     return [
-        Finding("L corners", l_corners(cells), ""),
+        *corners,
         Finding("wobble", wobble(cells, width), ""),
         Finding("thickness", thickness_defects(cells, width), ""),
         Finding("extra pieces", max(0, components(cells) - 1), ""),

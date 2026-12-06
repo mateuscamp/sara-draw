@@ -145,8 +145,9 @@ lines 8 pixels thick, so lint the picture at its drawn size, before `--scale`.
   of 2,000 did, and 208 doubled a stretch. Stroke the middle of such a shape with
   `ai_draw.pixel.stroke` instead: the same arcs and U shapes, stroked, come out in one piece, the
   arcs with no L corner.
-- `lint` counts L corners as on a one-pixel line, whatever `--width` says: a clean stroke two
-  pixels wide or wider fails that check, with 48 on the ring of "Use" above.
+- `lint` counts L corners only on a line one pixel wide: the rule is that line's, and a clean
+  stroke two pixels wide has them too, 48 on the ring of "Use" above. With `--width 2` or more
+  it checks wobble, thickness and extra pieces.
 - Thin contours cancel out only when they have the same points. Two that overlap in part both
   stay lines, under even-odd too.
 - A thin contour whose middle line stays on the shapes and cuts them is a hole and draws no
