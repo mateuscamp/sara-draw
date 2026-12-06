@@ -52,3 +52,9 @@ def test_runs_across_a_turn_or_against_their_diagonals_cannot_swap() -> None:
     backward = Stretch([[], [RIGHT], [LEFT, LEFT], []], [(1, 1)] * 3, closed=False)
     assert not turned.swappable(1, 2)
     assert not backward.swappable(1, 2)
+
+
+def test_a_run_that_mixes_ways_cannot_swap() -> None:
+    # Audit (06/12): its two steps both go the diagonal's way, so only its slope tells it apart.
+    mixed = Stretch([[], [RIGHT, DOWN], [RIGHT, RIGHT], []], [(1, 1)] * 3, closed=False)
+    assert not mixed.swappable(1, 2)
