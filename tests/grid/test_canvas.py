@@ -1,4 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
+import math
+
 import numpy as np
 import pytest
 
@@ -35,6 +37,14 @@ def test_canvas_takes_a_whole_size_written_as_a_float() -> None:
     canvas = Canvas(32 / 2, 8.0)  # pyright: ignore[reportArgumentType]  # motivo: untyped callers pass floats
     assert (canvas.width, canvas.height, canvas.pixels.shape) == (16, 8, (8, 16, 4))
     assert isinstance(canvas.width, int)
+    assert isinstance(canvas.height, int)
+
+
+@pytest.mark.parametrize(("width", "height"), [(math.nan, 4), (4, math.inf)])
+def test_canvas_refuses_a_size_that_is_not_finite(width: float, height: float) -> None:
+    # Audit (06/12): comparing with int(number) would raise a bare ValueError or OverflowError.
+    with pytest.raises(CanvasError, match="expected positive integers"):
+        _ = Canvas(width, height)  # pyright: ignore[reportArgumentType]  # motivo: the bad value is the point
 
 
 @pytest.mark.parametrize("color", [(256, 0, 0, 255), (0, 0, -1, 255), (0, 0, 0)])
@@ -85,6 +95,12 @@ def test_enlarged_refuses_a_factor_that_is_not_whole() -> None:
     # Regression (06/12): 2.5 was cut to 2 without a word, against the error's own text.
     with pytest.raises(SettingError, match=r"factor=2\.5, expected an integer"):
         _ = Canvas(2, 1).enlarged(2.5)  # pyright: ignore[reportArgumentType]  # motivo: the bad value is the point
+
+
+@pytest.mark.parametrize("factor", [math.nan, math.inf])
+def test_enlarged_refuses_a_factor_that_is_not_finite(factor: float) -> None:
+    with pytest.raises(SettingError, match="expected an integer"):
+        _ = Canvas(2, 1).enlarged(factor)  # pyright: ignore[reportArgumentType]  # motivo: the bad value is the point
 
 
 def test_enlarged_takes_a_whole_factor_written_as_a_float() -> None:
