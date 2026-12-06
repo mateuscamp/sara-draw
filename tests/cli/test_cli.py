@@ -145,6 +145,16 @@ def test_lint_with_a_bad_setting_exits_2(tmp_path: Path, arguments: list[str]) -
     assert main(["lint", str(write_scene(tmp_path, CLEAN_SCENE)), *arguments]) == 2
 
 
+def test_lint_names_the_format_of_a_line_color_it_cannot_read(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # Regression (06/12): argparse answered "invalid parse_hex value: 'banana'".
+    with pytest.raises(SystemExit) as stopped:
+        _ = main(["lint", str(write_scene(tmp_path, CLEAN_SCENE)), "--line", "banana"])
+    assert stopped.value.code == 2
+    assert "hex='banana', expected #rrggbb" in capsys.readouterr().err
+
+
 @pytest.mark.parametrize("command", ["lint", "render", "palette"])
 def test_a_scene_that_does_not_run_exits_2(
     tmp_path: Path, capsys: pytest.CaptureFixture[str], command: str

@@ -17,6 +17,7 @@ import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from ai_draw.errors import ColorError
 from ai_draw.grid.palette import collect, near_pairs, parse_hex, to_hex
 from ai_draw.io.live import INTERVAL, LiveSession, open_imv, run
 from ai_draw.io.png import read_png, write_png
@@ -44,6 +45,14 @@ class _Arguments(argparse.Namespace):
     width: int = 1
 
 
+def _line_color(text: str) -> tuple[int, int, int, int]:
+    """Read ``--line``. argparse prints this error's text; of a ValueError, only the type's name."""
+    try:
+        return parse_hex(text)
+    except ColorError as error:
+        raise argparse.ArgumentTypeError(str(error)) from error
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="ai-draw", description="Vector drawing to PNG.")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -61,7 +70,7 @@ def _parser() -> argparse.ArgumentParser:
     _ = palette.add_argument("--near", type=int, default=None, help="list pairs this close")
     lint = commands.add_parser("lint", help="count pixel-art defects in a scene or a PNG")
     _ = lint.add_argument("scene", type=Path, help="scene .py or picture .png")
-    _ = lint.add_argument("--line", type=parse_hex, default=None, help="line color, #rrggbb")
+    _ = lint.add_argument("--line", type=_line_color, default=None, help="line color, #rrggbb")
     _ = lint.add_argument("--width", type=int, default=1, help="line width in pixels")
     _ = lint.add_argument("--near", type=int, default=10, help="near colors tolerance")
     return parser
