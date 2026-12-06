@@ -1,8 +1,14 @@
 # SPDX-License-Identifier: GPL-3.0-only
-from ai_draw.geometry.path import Path
+from ai_draw.geometry.path import Path, polygon
+from ai_draw.grid.canvas import Canvas, Color
+from ai_draw.pixel.defects import cells_of
+from ai_draw.pixel.fill import fill
 from ai_draw.pixel.line import line_cells
 from ai_draw.pixel.runs import Stretch
 from ai_draw.pixel.soften import soften
+from ai_draw.pixel.stroke import stroke
+
+INK: Color = (20, 20, 20, 255)
 
 # A line that crosses itself: run 2 goes back to the left between diagonals that go right.
 BACK_RUNS = [[], [(1, 0)], [(-1, 0), (-1, 0)], [], [(0, -1)], [(0, -1)], []]
@@ -23,3 +29,23 @@ def test_a_line_that_crosses_itself_is_drawn_through_its_ends() -> None:
     for point in points[1:]:
         path = path.line_to(*point)
     assert {(16, 16), (19, 19)} <= line_cells(path)
+
+
+# A closed contour that crosses itself, found by the audit of 06/12.
+CROSSED_LOOP = [
+    *((15, 16.75), (16.75, 18), (15.5, 18), (16.5, 20)),
+    *((16, 17), (17.25, 18.75), (22, 19.75), (21, 18.75)),
+]
+
+
+def test_a_closed_line_that_crosses_itself_is_stroked_and_filled() -> None:
+    # Regression (audit, 06/12): the tests above use open lines, and skipping the check on closed
+    # ones passed them all, while this contour raised in line, stroke and fill again.
+    path = polygon(CROSSED_LOOP)
+    thin, wide, filled = Canvas(30, 30), Canvas(30, 30), Canvas(30, 30)
+    stroke(thin, path, INK, 1)
+    stroke(wide, path, INK, 2)
+    fill(filled, path, INK)
+    assert cells_of(thin) == line_cells(path)
+    assert cells_of(thin) <= cells_of(wide)
+    assert cells_of(filled)
