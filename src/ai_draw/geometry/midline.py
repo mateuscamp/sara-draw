@@ -38,7 +38,7 @@ def midline(points: Sequence[Point], width: float) -> tuple[Point, ...] | None:
     """
     if not _could_be_thin(points, width):
         return None
-    near, far = _sides(points)
+    near, far = _sides(points, *_far_ends(points))
     if _apart(near, far, width):
         return None
     middles = _middles(near, far) or [_halfway(near[0], near[-1])]
@@ -87,10 +87,14 @@ def _could_be_thin(points: Sequence[Point], width: float) -> bool:
     return 0 < area < width * around / 2
 
 
-def _sides(points: Sequence[Point]) -> tuple[list[Point], list[Point]]:
-    """The two sides from one end to the other; an end is the vertex farthest from the other."""
+def _far_ends(points: Sequence[Point]) -> tuple[int, int]:
+    """The two ends, by index: an end is the vertex farthest from the other."""
     first = _farthest(points, points[0])
-    last = _farthest(points, points[first])
+    return first, _farthest(points, points[first])
+
+
+def _sides(points: Sequence[Point], first: int, last: int) -> tuple[list[Point], list[Point]]:
+    """The two sides from the vertex ``first`` to the vertex ``last``, one each way around."""
     count = len(points)
     forward = (last - first) % count
     near = [points[(first + step) % count] for step in range(forward + 1)]
