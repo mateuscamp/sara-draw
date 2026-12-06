@@ -4,9 +4,11 @@
 The last stage of ``ai_draw.pixel.steps.even_out_steps``, after the runs are in order.
 
     >>> from ai_draw.pixel.runs import Stretch
-    >>> top = Stretch([[], [(1, 0)] * 5, []], [(1, 1), (1, -1)], closed=False)
-    >>> soften(top, [False] * 3)
+    >>> flat = Stretch([[], [(1, 0)] * 5, [], []], [(1, 1)] * 3, closed=False)
+    >>> soften(flat, [False] * 4)
     (0, 0)
+    >>> [len(run) + 1 for run in flat.runs]
+    [1, 4, 3, 1]
 """
 
 from __future__ import annotations

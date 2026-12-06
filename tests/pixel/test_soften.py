@@ -10,6 +10,14 @@ from ai_draw.pixel.stroke import stroke
 
 INK: Color = (20, 20, 20, 255)
 
+
+def test_a_run_over_twice_its_neighbor_passes_it_steps_until_neither_is() -> None:
+    # Six cells next to one read as an abrupt step; passing two cells leaves four and three.
+    flat = Stretch([[], [(1, 0)] * 5, [], []], [(1, 1)] * 3, closed=False)
+    _ = soften(flat, [False] * 4)
+    assert [len(run) + 1 for run in flat.runs] == [1, 4, 3, 1]
+
+
 # A line that crosses itself: run 2 goes back to the left between diagonals that go right.
 BACK_RUNS = [[], [(1, 0)], [(-1, 0), (-1, 0)], [], [(0, -1)], [(0, -1)], []]
 BACK_DIAGONALS = [(1, 1), (1, 1), (1, 1), (1, 1), (1, -1), (-1, 1)]
