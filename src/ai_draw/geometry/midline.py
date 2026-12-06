@@ -39,7 +39,7 @@ def midline(points: Sequence[Point], width: float) -> tuple[Point, ...] | None:
     if not _could_be_thin(points, width):
         return None
     near, far = _sides(points)
-    if _gap(near, far) >= width:
+    if _apart(near, far, width):
         return None
     middles = _middles(near, far) or [_halfway(near[0], near[-1])]
     start = _end(near, far, width, middles[0])
@@ -103,13 +103,13 @@ def _farthest(points: Sequence[Point], origin: Point) -> int:
     return max(range(len(points)), key=lambda index: math.dist(points[index], origin))
 
 
-def _gap(near: list[Point], far: list[Point]) -> float:
-    """How far apart the sides get: the most a vertex of one is away from the other."""
-    return max(
-        itertools.chain(
-            (_to_side(point, far) for point in near), (_to_side(point, near) for point in far)
-        )
-    )
+def _apart(near: list[Point], far: list[Point], width: float) -> bool:
+    """Whether the sides get ``width`` apart: some vertex of one is that far from the other.
+
+    It stops at the first such vertex, so a shape that is not thin is told in a few steps.
+    """
+    pairs = itertools.chain(((point, far) for point in near), ((point, near) for point in far))
+    return any(_to_side(point, side) >= width for point, side in pairs)
 
 
 def _to_side(point: Point, side: list[Point]) -> float:
