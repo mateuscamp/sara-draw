@@ -691,18 +691,26 @@ Pendente da revisão de 04/11:
 - anel estreito perto de 45° ou 135° abre o furo (8 de 1.155); fendas cruzadas num disco ficam
   abertas, como manda a regra, com mais L: decisão do Mateus;
 - a fixture `exported_git_dir` roda `git init` antes de limpar o ambiente;
-- a promessa do README falha em arco fino acima de 180° e em U fino. Medido em 06/12 numa amostra
-  só (semente 612, faixas de 0,2 a 0,9 px de largura, raio de 6 a 24, canvas de 64): de 600 arcos
-  de 180° a 350°, 578 saem com L (um deles com 54) e 430 com trecho de 2 px de espessura
-  (`thickness_defects`), todos em uma peça; de 600 arcos de 30° a 180°, 89 com 1 ou 2 L e nenhum
-  dobrado. O traço de 1 px pelo meio dos 1.200 arcos sai sem L. De 2.000 U de cantos retos (lados
-  de 8 a 40 px), 305 não pintam nada, quase todos com menos de 0,7 px de largura, e 208 saem com
-  trecho dobrado; o traço pelo meio dos 2.000 sai em uma peça. O U vazio é o pior dos dois: a
-  forma some sem erro. Está nos "Limits" do README; a correção fica em `thin`/`midline`. A
-  primeira medida deste item (570 de 600, "até 35 L", 59 U de 600) usava três amostras e contava
-  o U vazio como limpo: a auditoria achou 45 L com outra amostra, e a remedição achou os vazios;
-- custo: forma fina muito maior que o canvas (4 s), 1.600 contornos finos diagonais (2,7 s),
-  estrela de 4.000 vértices (2,2 s); 9 mutantes sobreviventes da auditoria, reavaliar;
+- forma fina dobrada além de meia volta: corrigido em 06/12 em `geometry/midline.py`. As pontas
+  eram os dois vértices mais distantes um do outro, o que num U ou num arco acima de 180° não são
+  as pontas; os lados pareciam afastados e a forma era amostrada (vazia, ou emendada com o próprio
+  contorno). Agora, quando essa divisão reprova, as pontas são procuradas onde o contorno mais dá
+  meia-volta dentro de 1 px, e só valem se os lados ficarem a menos de 1 px. Medido em 06/12 numa
+  amostra só (semente 612, 600 formas por classe, faixas de 0,2 a 0,9 px, canvas de 64), contra
+  o `main` de antes: arcos de 180° a 350° com L de 583 para 36 (no máximo 2 L; antes até 56) e
+  com trecho dobrado (bloco de 2×2) de 454 para 0; S de 594 para 26 com L e de 507 para 0
+  dobrados; espiral de mais de uma volta de 600 para 65 e de 512 para 0; U de cantos retos
+  (lados de 8 a 40 px) vazio de 82 para 1 e dobrado de 68 para 23. Arcos de 30° a 180°, elipses
+  e retângulos finos, triângulos e polígonos sorteados: pixel a pixel iguais. Fica: o U com faixa
+  de 0,7 px ou mais (168 dos 600), cuja diagonal no canto passa de 1 px, segue amostrado, e é
+  dele todo vazio e todo dobrado que sobrou; está nos "Limits" do README. O gerador desta medida
+  não é o da de antes (578 de 600 arcos e 305 de 2.000 U), que era de um spike apagado: os
+  números de antes foram refeitos com o gerador novo;
+- custo: forma fina muito maior que o canvas (4 s), 1.600 contornos finos diagonais (2,7 s); a
+  estrela de 4.000 vértices caiu de 3,7 s para 0,7 s em 06/12 (o teste do vão para no primeiro
+  vértice longe), mas uma faixa fina de 4.000 vértices ainda leva 2 s, porque o vão de uma forma
+  fina é conferido vértice a vértice contra o outro lado; 9 mutantes sobreviventes da
+  auditoria, reavaliar;
 - decisão do Mateus: partícula sem comprimento, como `rect(3.2, 3.2, 0.05, 0.05)`, pinta 1 pixel;
 - triângulos que o `explore` ainda reprova, iguais no `main`: `(9.375, 1), (10.5, 1), (10.5, 9)` e
   `(3.375, 1), (4.5, 1), (4.5, 9)`, com pixel solto, e `(11.5, 14), (1, 21), (13.75, 1)`, em 2 peças.

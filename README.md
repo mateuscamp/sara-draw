@@ -138,13 +138,14 @@ lines 8 pixels thick, so lint the picture at its drawn size, before `--scale`.
   seam where they meet. Draw them as one contour, or in the same direction.
 - A shape a little over one pixel wide that lies along pixel edges can miss every pixel
   center and fill as nothing; only a shape thinner than a pixel all along becomes a line.
-- A thin shape bent past a half turn is not a clean line. Of 600 bands under a pixel wide along
-  an arc of more than 180 degrees, 578 came out with L corners, dozens of them in the worst, and
-  430 with a stretch two pixels thick, all in one piece; of 600 along a shorter arc, 89 had one
-  or two L corners and none was doubled. A thin U with square corners can fill as nothing: 305
-  of 2,000 did, and 208 doubled a stretch. Stroke the middle of such a shape with
-  `ai_draw.pixel.stroke` instead: the same arcs and U shapes, stroked, come out in one piece, the
-  arcs with no L corner.
+- A band under a pixel wide becomes one line along its middle, however far it bends, and that
+  line can still step with an L corner: of 600 bands along an arc of more than 180 degrees, 35
+  came out with one and 1 with two; of 600 along a shorter arc, 63 and 4. None had a stretch two
+  pixels thick. At a square corner the width is the diagonal, so a U with square corners in a
+  band of about 0.7 px or more is not thin all along and is sampled at pixel centers: of 600
+  such U shapes with bands from 0.2 to 0.9 px, 23 doubled a stretch and 1 filled as nothing,
+  all among the 168 with a band that wide. Stroke the middle of such a shape with
+  `ai_draw.pixel.stroke` instead.
 - `lint` counts L corners only on a line one pixel wide: the rule is that line's, and a clean
   stroke two pixels wide has them too, 48 on the ring of "Use" above. With `--width 2` or more
   it checks wobble, thickness and extra pieces, and those miss a bump one pixel high on the edge
