@@ -52,6 +52,13 @@ def test_a_clean_stroke_two_pixels_wide_has_nothing_to_report() -> None:
     assert not any(found.values())
 
 
+@pytest.mark.parametrize("width", [2, 3, 4])
+def test_a_line_wider_than_one_pixel_has_no_l_corner_check(width: int) -> None:
+    # Review (06/12): counting L corners again from 3 pixels on passed every test.
+    bar = from_rows(["kkkkkk"] * width, {"k": INK})
+    assert "L corners" not in counts(lint(bar, line=INK, width=width))
+
+
 def test_an_empty_canvas_is_clean() -> None:
     assert [finding.count for finding in lint(Canvas(3, 3))] == [0, 0, 0]
 
