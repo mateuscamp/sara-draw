@@ -117,9 +117,15 @@ def _thin_sides(points: Sequence[Point], width: float) -> tuple[list[Point], lis
 
 
 def _far_ends(points: Sequence[Point]) -> tuple[int, int]:
-    """The two ends, by index: an end is the vertex farthest from the other."""
-    first = _farthest(points, points[0])
-    return first, _farthest(points, points[first])
+    """The two ends, by index: an end is the vertex farthest from the other.
+
+    The search starts from the outermost vertex, never from the first: the first one moved the
+    ends with where the contour started (audit, 07/12).
+    """
+    order = _outer_first(points)
+    outermost = min(range(len(points)), key=order.__getitem__)
+    first = _farthest(points, points[outermost], order)
+    return first, _farthest(points, points[first], order)
 
 
 def _sides(points: Sequence[Point], first: int, last: int) -> tuple[list[Point], list[Point]]:
@@ -131,9 +137,13 @@ def _sides(points: Sequence[Point], first: int, last: int) -> tuple[list[Point],
     return near, far
 
 
-def _farthest(points: Sequence[Point], origin: Point) -> int:
-    """The index of the point farthest from ``origin``; the first one on a tie."""
-    return max(range(len(points)), key=lambda index: math.dist(points[index], origin))
+def _farthest(points: Sequence[Point], origin: Point, order: list[Place]) -> int:
+    """The index of the point farthest from ``origin``; on a tie, the least ``order``."""
+
+    def rank(index: int) -> tuple[float, Place]:
+        return -round(math.dist(points[index], origin), _PLACES), order[index]
+
+    return min(range(len(points)), key=rank)
 
 
 def _turned_ends(outline: list[Point], width: float) -> tuple[list[Point], int, int] | None:
@@ -169,7 +179,7 @@ def _most_turned(indices: Sequence[int], back: list[float], order: list[Place]) 
     return min(alike, key=order.__getitem__)
 
 
-def _outer_first(outline: list[Point]) -> list[Place]:
+def _outer_first(outline: Sequence[Point]) -> list[Place]:
     """What puts each vertex before another: farther from the middle of the outline, then its place.
 
     It settles a tie by where the vertices are, never by their index: taken by index, the line

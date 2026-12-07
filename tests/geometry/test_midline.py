@@ -28,6 +28,15 @@ def test_a_thin_triangle_ends_at_its_tip_and_on_its_short_side() -> None:
     assert 0 < blunt[1] < 0.5
 
 
+def test_a_thin_triangle_with_two_like_corners_has_one_middle_line() -> None:
+    # Both corners of its short side are as far from its tip, but for rounding: the end must not
+    # be the one that comes first in the contour, or the one rounding puts farther.
+    corners = [(0, 0.1), (10, 0.3), (0, 0.5)]
+    contours = [[*corners[start:], *corners[:start]] for start in range(3)]
+    lines = {midline(contour[::way], 1) for contour in contours for way in (1, -1)}
+    assert lines == {midline(corners, 1)}
+
+
 def test_the_line_of_a_round_shape_runs_from_tip_to_tip_without_turning_back() -> None:
     # Regression (audit, 04/11): the first end landed on the far tip, and the line doubled back.
     line = midline(_points(ellipse(20, 20, 10, 0.4)), 1)
@@ -87,6 +96,90 @@ def test_a_thin_u_with_a_band_over_half_the_width_has_a_middle_line(scale: int) 
     assert sorted([line[0], line[-1]]) == ends
 
 
+S_BAND = [
+    (29.55, 19.93),
+    (29.59, 20.67),
+    (29.5, 21.41),
+    (29.28, 22.11),
+    (28.94, 22.77),
+    (28.49, 23.36),
+    (27.94, 23.86),
+    (27.32, 24.26),
+    (26.63, 24.54),
+    (25.91, 24.7),
+    (25.17, 24.72),
+    (24.44, 24.62),
+    (23.73, 24.39),
+    (23.08, 24.04),
+    (22.5, 23.58),
+    (22.0, 23.03),
+    (21.46, 22.4),
+    (20.82, 21.85),
+    (20.11, 21.41),
+    (19.33, 21.08),
+    (18.52, 20.87),
+    (17.68, 20.8),
+    (16.84, 20.85),
+    (16.02, 21.03),
+    (15.24, 21.33),
+    (14.51, 21.75),
+    (13.86, 22.28),
+    (13.29, 22.9),
+    (12.82, 23.6),
+    (12.47, 24.36),
+    (12.24, 25.17),
+    (12.14, 26.0),
+    (12.16, 26.84),
+    (12.32, 27.67),
+    (12.6, 28.46),
+    (13.15, 28.22),
+    (12.9, 27.51),
+    (12.76, 26.78),
+    (12.74, 26.03),
+    (12.83, 25.29),
+    (13.04, 24.57),
+    (13.35, 23.89),
+    (13.76, 23.27),
+    (14.27, 22.71),
+    (14.85, 22.25),
+    (15.5, 21.87),
+    (16.19, 21.6),
+    (16.92, 21.44),
+    (17.67, 21.4),
+    (18.42, 21.47),
+    (19.14, 21.65),
+    (19.83, 21.94),
+    (20.46, 22.33),
+    (21.03, 22.82),
+    (21.52, 23.39),
+    (22.08, 24.02),
+    (22.75, 24.55),
+    (23.49, 24.95),
+    (24.3, 25.21),
+    (25.14, 25.33),
+    (25.98, 25.29),
+    (26.81, 25.11),
+    (27.59, 24.79),
+    (28.31, 24.34),
+    (28.93, 23.77),
+    (29.45, 23.09),
+    (29.84, 22.34),
+    (30.09, 21.53),
+    (30.19, 20.69),
+    (30.15, 19.85),
+]
+"""A band 0.6 px wide along an S, its outline cut every 0.8 px (audit, 07/12)."""
+
+
+@pytest.mark.parametrize("start", [3, 21])
+def test_a_thin_s_has_the_same_middle_line_wherever_its_contour_starts(start: int) -> None:
+    # Regression (audit, 07/12): its ends were the vertex farthest from the first one and the
+    # vertex farthest from that, so they moved with where the contour started.
+    contour = [*S_BAND[start:], *S_BAND[:start]]
+    assert midline(contour, 1) == midline(S_BAND, 1)
+    assert midline(contour[::-1], 1) == midline(S_BAND, 1)
+
+
 def test_a_thin_arc_past_a_half_turn_has_a_middle_line_along_it() -> None:
     # Regression (06/12): the same reading, on a band of 270 degrees around the origin.
     angles = [math.radians(270 * step / 48) for step in range(49)]
@@ -127,11 +220,12 @@ def test_the_middle_line_of_a_thin_arc_has_no_point_twice() -> None:
 
 
 def test_vertices_a_little_apart_along_the_two_sides_each_keep_their_point() -> None:
-    # Only shares that rounding alone tells apart are one: these are 0.05 px apart on 10.
-    band = [(0, 0), (4, 0), (10, 0), (10, 0.4), (3.65, 0.4), (0, 0.4)]
+    # Only shares that rounding alone tells apart are one: these are 0.05 px apart on 12. The
+    # ends are points, so that no tie between the diagonals of a square end decides them (07/12).
+    band = [(-1, 0.2), (0, 0), (4, 0), (10, 0), (11, 0.2), (10, 0.4), (3.95, 0.4), (0, 0.4)]
     line = midline(band, 1)
     assert line is not None
-    assert sorted(x for x, _ in line) == pytest.approx([0, 0.2, 3.8, 3.85, 9.8, 10])
+    assert sorted(x for x, _ in line) == pytest.approx([-1, 0, 3.95, 4, 10, 11])
 
 
 @pytest.mark.parametrize("move", [(-3, -3), (-4, 2)])
