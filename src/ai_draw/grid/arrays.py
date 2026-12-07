@@ -71,6 +71,26 @@ def color_counts(pixels: NDArray[np.uint8]) -> dict[tuple[int, int, int, int], i
     }
 
 
+def first_uneven_block(pixels: NDArray[np.uint8], factor: int) -> tuple[int, int] | None:
+    """The (x, y), in blocks, of the first ``factor`` x ``factor`` block of two colors, or None.
+
+    Rows first, then columns; the size must be a whole number of blocks.
+    """
+    height, width = pixels.shape[0] // factor, pixels.shape[1] // factor
+    blocks = pixels.reshape(height, factor, width, factor, 4)
+    corner = blocks[:, :1, :, :1, :]
+    uneven = np.any(blocks != corner, axis=(1, 3, 4))
+    if not uneven.any():
+        return None
+    y, x = np.argwhere(uneven)[0].tolist()
+    return x, y
+
+
+def every_nth(pixels: NDArray[np.uint8], factor: int) -> NDArray[np.uint8]:
+    """The top-left pixel of every ``factor`` x ``factor`` block."""
+    return np.ascontiguousarray(pixels[::factor, ::factor])
+
+
 def blend(
     pixels: NDArray[np.uint8], coverage: list[list[float]], color: tuple[int, int, int, int]
 ) -> None:

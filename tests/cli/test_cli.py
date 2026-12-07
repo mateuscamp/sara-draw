@@ -224,3 +224,26 @@ def test_palette_with_a_negative_near_exits_2_before_listing(
     assert main(["palette", str(write_scene(tmp_path)), "--near", "-1"]) == 2
     output = capsys.readouterr()
     assert (output.out, "tolerance=-1" in output.err) == ("", True)
+
+
+def test_lint_scale_reads_an_enlarged_png_at_its_drawn_size(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # Use test, 06/12: a picture enlarged 4 times read as blocks, and a loose pixel was a block.
+    picture = Canvas(5, 5)
+    picture.paint(2, 2, (200, 40, 40, 255))
+    target = tmp_path / "big.png"
+    write_png(picture.enlarged(4), target)
+    assert main(["lint", str(target), "--scale", "4"]) == 1
+    assert "loose pixels: 1" in capsys.readouterr().out.splitlines()
+
+
+def test_lint_scale_of_a_picture_that_is_not_enlarged_exits_2(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    picture = Canvas(4, 4)
+    picture.paint(1, 1, (200, 40, 40, 255))
+    target = tmp_path / "small.png"
+    write_png(picture, target)
+    assert main(["lint", str(target), "--scale", "2"]) == 2
+    assert "not one color" in capsys.readouterr().err

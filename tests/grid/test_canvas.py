@@ -6,7 +6,7 @@ import pytest
 
 from ai_draw.errors import CanvasError, SettingError
 from ai_draw.grid.canvas import CLEAR, Canvas, Color
-from ai_draw.grid.rows import to_rows
+from ai_draw.grid.rows import from_rows, to_rows
 
 RED: Color = (255, 0, 0, 255)
 LEGEND = {"#": RED}
@@ -98,6 +98,38 @@ def test_enlarged_repeats_each_pixel() -> None:
     canvas = Canvas(2, 1)
     canvas.paint(0, 0, RED)
     assert to_rows(canvas.enlarged(2), LEGEND) == ["##..", "##.."]
+
+
+def test_reduced_undoes_enlarged() -> None:
+    canvas = Canvas(3, 2)
+    canvas.paint(0, 0, RED)
+    canvas.paint(2, 1, RED)
+    assert canvas.enlarged(3).reduced(3).same_pixels(canvas)
+
+
+@pytest.mark.parametrize(
+    ("rows", "factor", "message"),
+    [
+        (["#.", ".."], 2, r"factor=2: the block at \(0, 0\) is not one color"),
+        (["....", "...#"], 2, r"factor=2: the block at \(1, 0\) is not one color"),
+        (["###", "###"], 2, r"factor=2: size 3x2 is not a whole number of blocks"),
+        (["##", "##", "##"], 2, r"factor=2: size 2x3 is not a whole number of blocks"),
+        (["#"], 0, r"factor=0, expected an integer >= 1"),
+    ],
+)
+def test_reduced_refuses_a_picture_that_is_not_enlarged(
+    rows: list[str], factor: int, message: str
+) -> None:
+    with pytest.raises(SettingError, match=message):
+        _ = from_rows(rows, LEGEND).reduced(factor)
+
+
+def test_reduced_tells_colors_apart_by_every_channel() -> None:
+    canvas = Canvas(2, 2)
+    canvas.rect(0, 0, 2, 2, RED)
+    canvas.paint(1, 1, (RED[0], RED[1] + 1, RED[2], RED[3]))
+    with pytest.raises(SettingError, match="not one color"):
+        _ = canvas.reduced(2)
 
 
 def test_enlarged_needs_a_positive_integer() -> None:

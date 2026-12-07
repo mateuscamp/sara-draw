@@ -8,6 +8,7 @@ A scene is a Python file with a ``draw()`` that returns a ``Canvas``::
     ai-draw watch scene.py --scale 8           # redraws on every save, shown in imv
     ai-draw palette scene.py --near 10         # colors in use, and the pairs this close
     ai-draw lint sprite.png --line '#221c28'   # pixel-art defects; exit 1 if any
+    ai-draw lint big.png --scale 8             # a picture enlarged 8 times, at its drawn size
     ai-draw --version
 """
 
@@ -78,6 +79,8 @@ def _parser() -> argparse.ArgumentParser:
     width_help = "line width in pixels; L corners are counted at 1 only"
     _ = lint.add_argument("--width", type=int, default=1, help=width_help)
     _ = lint.add_argument("--near", type=int, default=10, help="near colors tolerance")
+    scale_help = "read a PNG enlarged N times at its drawn size"
+    _ = lint.add_argument("--scale", type=int, default=1, help=scale_help)
     return parser
 
 
@@ -134,6 +137,7 @@ def _lint(arguments: _Arguments) -> int:
     try:
         picture = arguments.scene
         canvas = read_png(picture) if picture.suffix.lower() == ".png" else load_scene(picture)
+        canvas = canvas.reduced(arguments.scale)
         near = 10 if arguments.near is None else arguments.near
         findings = lint(canvas, line=arguments.line, width=arguments.width, near=near)
     except (ValueError, OSError) as error:

@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING, cast
 import numpy as np
 
 from ai_draw.errors import CanvasError, ColorError, SettingError
+from ai_draw.grid.arrays import every_nth, first_uneven_block
 
 if TYPE_CHECKING:
     from numpy.typing import NDArray
@@ -147,6 +148,30 @@ class Canvas:
         except (ValueError, OverflowError, MemoryError) as error:
             message = f"factor={factor!r}, too large for memory at {self.width}x{self.height}"
             raise SettingError(message) from error
+
+    def reduced(self, factor: int) -> Canvas:
+        """The picture ``enlarged(factor)`` came from: one pixel for each block.
+
+        A block of two colors, or a size that is not a whole number of blocks, is not an
+        enlargement, and is refused rather than sampled: sampling would read a smooth or
+        resized picture as pixel art it is not.
+
+        >>> Canvas(4, 2).reduced(2).width
+        2
+        """
+        if factor < 1 or not _is_whole(factor):
+            message = f"factor={factor!r}, expected an integer >= 1"
+            raise SettingError(message)
+        whole = int(factor)
+        if self.width % whole or self.height % whole:
+            size = f"{self.width}x{self.height}"
+            message = f"factor={factor!r}: size {size} is not a whole number of blocks"
+            raise SettingError(message)
+        uneven = first_uneven_block(self.pixels, whole)
+        if uneven is not None:
+            message = f"factor={factor!r}: the block at {uneven} is not one color"
+            raise SettingError(message)
+        return Canvas.from_pixels(every_nth(self.pixels, whole))
 
     def copy(self) -> Canvas:
         """An independent canvas with the same pixels."""
