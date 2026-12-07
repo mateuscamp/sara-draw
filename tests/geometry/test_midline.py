@@ -74,6 +74,19 @@ def test_a_thin_u_has_a_middle_line_from_one_tip_to_the_other() -> None:
     assert distance_to_line((7, 8.8), line) < 0.25
 
 
+@pytest.mark.parametrize("scale", [1, 3])
+def test_a_thin_u_with_a_band_over_half_the_width_has_a_middle_line(scale: int) -> None:
+    # The corners of a blunt end are over half the width apart here, and each must still count
+    # the other's turn, or a corner of the bend turns back as much as they do. Three times
+    # larger and read with three times the width, it is the same shape.
+    outer = [(2, 1), (2, 9), (12, 9), (12, 1)]
+    inner = [(11.4, 1), (11.4, 8.4), (2.6, 8.4), (2.6, 1)]
+    line = midline([(scale * x, scale * y) for x, y in (*outer, *inner)], scale)
+    assert line is not None
+    ends = [pytest.approx((2.3 * scale, scale)), pytest.approx((11.7 * scale, scale))]
+    assert sorted([line[0], line[-1]]) == ends
+
+
 def test_a_thin_arc_past_a_half_turn_has_a_middle_line_along_it() -> None:
     # Regression (06/12): the same reading, on a band of 270 degrees around the origin.
     angles = [math.radians(270 * step / 48) for step in range(49)]
@@ -270,3 +283,14 @@ def test_a_thin_hook_has_a_middle_line_from_its_curl_to_its_tail(scale: int) -> 
     curl, tail = sorted([line[0], line[-1]])
     assert math.dist(curl, (0.8 * scale, 0)) < 0.25 * scale
     assert math.dist(tail, (8 * scale, -0.8 * scale)) < 0.25 * scale
+
+
+def test_the_curl_of_a_thin_hook_ends_on_its_outer_side() -> None:
+    # A turn counts with its sign: the inner side of the curl turns the other way, against the
+    # end. Counted without it, the end fell on the inner corner, 0.6 px away.
+    angles = [math.radians(15 * step) for step in range(19)]
+    outer = [(math.cos(a), math.sin(a)) for a in angles]
+    inner = [(0.4 * math.cos(a), 0.4 * math.sin(a)) for a in reversed(angles)]
+    line = midline((*outer, (8, -1), (8, -0.4), *inner), 1)
+    assert line is not None
+    assert min(line[0], line[-1]) == pytest.approx((1, 0))
