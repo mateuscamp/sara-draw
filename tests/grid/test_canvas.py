@@ -32,6 +32,20 @@ def test_canvas_refuses_a_size_that_is_not_whole(width: float, height: float) ->
         _ = Canvas(width, height)  # pyright: ignore[reportArgumentType]  # motivo: the bad value is the point
 
 
+@pytest.mark.parametrize(("width", "height"), [(2**40, 2**40), (1e300, 1), (10**7, 10**7)])
+def test_canvas_too_large_for_memory_is_a_canvas_error(width: float, height: float) -> None:
+    # Regression (audit P1, 06/12): numpy's own ValueError came out, outside the family.
+    with pytest.raises(CanvasError, match=r"size=.*too large"):
+        _ = Canvas(width, height)  # pyright: ignore[reportArgumentType]  # motivo: the float is the test
+
+
+@pytest.mark.parametrize("factor", [1e300, 2**40])
+def test_enlarging_past_memory_is_a_setting_error(factor: float) -> None:
+    # Regression (audit P1, 06/12): numpy's OverflowError or MemoryError came out.
+    with pytest.raises(SettingError, match=r"factor=.*too large"):
+        _ = Canvas(10, 10).enlarged(factor)  # pyright: ignore[reportArgumentType]  # motivo: the float is the test
+
+
 def test_canvas_takes_a_whole_size_written_as_a_float() -> None:
     # Regression (06/12): 32 / 2 is 16.0 in Python, and numpy refused it with a TypeError.
     canvas = Canvas(32 / 2, 8.0)  # pyright: ignore[reportArgumentType]  # motivo: untyped callers pass floats

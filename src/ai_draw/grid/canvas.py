@@ -76,7 +76,12 @@ class Canvas:
         self._width: int = int(width)
         self._height: int = int(height)
         shape = (self._height, self._width, _CHANNELS)
-        self.pixels: NDArray[np.uint8] = np.zeros(shape, dtype=np.uint8)
+        try:
+            self.pixels: NDArray[np.uint8] = np.zeros(shape, dtype=np.uint8)
+        except (ValueError, MemoryError) as error:
+            # numpy's own errors would leave the family (audit P1, 06/12).
+            message = f"size={width}x{height}, too large for memory"
+            raise CanvasError(message) from error
 
     @staticmethod
     def from_pixels(pixels: NDArray[np.uint8]) -> Canvas:
@@ -136,7 +141,12 @@ class Canvas:
         if factor < 1 or not _is_whole(factor):
             message = f"factor={factor!r}, expected an integer >= 1"
             raise SettingError(message)
-        return Canvas.from_pixels(self.pixels.repeat(factor, axis=0).repeat(factor, axis=1))
+        try:
+            whole = int(factor)
+            return Canvas.from_pixels(self.pixels.repeat(whole, axis=0).repeat(whole, axis=1))
+        except (ValueError, OverflowError, MemoryError) as error:
+            message = f"factor={factor!r}, too large for memory at {self.width}x{self.height}"
+            raise SettingError(message) from error
 
     def copy(self) -> Canvas:
         """An independent canvas with the same pixels."""
