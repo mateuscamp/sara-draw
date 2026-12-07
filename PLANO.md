@@ -695,17 +695,31 @@ Pendente da revisão de 04/11:
   eram os dois vértices mais distantes um do outro, o que num U ou num arco acima de 180° não são
   as pontas; os lados pareciam afastados e a forma era amostrada (vazia, ou emendada com o próprio
   contorno). Agora, quando essa divisão reprova, as pontas são procuradas onde o contorno mais dá
-  meia-volta dentro de 1 px, e só valem se os lados ficarem a menos de 1 px. Medido em 06/12 numa
-  amostra só (semente 612, 600 formas por classe, faixas de 0,2 a 0,9 px, canvas de 64), contra
-  o `main` de antes: arcos de 180° a 350° com L de 583 para 36 (no máximo 2 L; antes até 56) e
-  com trecho dobrado (bloco de 2×2) de 454 para 0; S de 594 para 26 com L e de 507 para 0
-  dobrados; espiral de mais de uma volta de 600 para 65 e de 512 para 0; U de cantos retos
-  (lados de 8 a 40 px) vazio de 82 para 1 e dobrado de 68 para 23. Arcos de 30° a 180°, elipses
-  e retângulos finos, triângulos e polígonos sorteados: pixel a pixel iguais. Fica: o U com faixa
-  de 0,7 px ou mais (168 dos 600), cuja diagonal no canto passa de 1 px, segue amostrado, e é
-  dele todo vazio e todo dobrado que sobrou; está nos "Limits" do README. O gerador desta medida
-  não é o da de antes (578 de 600 arcos e 305 de 2.000 U), que era de um spike apagado: os
-  números de antes foram refeitos com o gerador novo;
+  meia-volta dentro de 1 px, e só valem se os lados ficarem a menos de 1 px. A revisão de 07/12
+  achou a ponta curta em contorno cortado fino: com a virada contada inteira dentro de 1 px, todo
+  vértice a menos de 1 px de uma ponta reta empatava, e a ponta caía num lado, até 1 px antes do
+  fim (em 200 arcos longos cortados a cada 0,2 px, 189 de 400 pontas sem o pixel do fim; com a
+  correção, 96). Agora a virada pesa menos quanto mais longe do vértice, até zero a 1 px, e
+  viradas iguais dentro de 1e-9 rad são empate, que fica com o primeiro vértice: sem isso o
+  arredondamento escolhia, e a mesma forma movida por pixels inteiros saía com a linha a partir
+  de outro canto. Medido em 07/12 numa amostra só (semente 612, 600 formas por classe, faixas de
+  0,2 a 0,9 px, canvas de 64), contra o `main` de antes, com o contorno cortado a cada 0,8 px e,
+  entre parênteses, a cada 0,2 px: arcos de 180° a 350° com L de 583 para 36 (564 para 37), no
+  máximo 2 L (antes até 56), com trecho dobrado (bloco de 2×2) de 454 para 0 (418 para 0) e
+  pontas sem o pixel do fim de 823 para 270 em 1.200 (821 para 270); S de 594 para 25 com L
+  (588 para 26) e de 507 para 0 dobrados (486 para 0); espiral de mais de uma volta de 600 para
+  49 com L (597 para 49), de 512 para 0 dobrados (496 para 0) e pontas de 825 para 115 (827 para
+  262); U de cantos retos (lados de 8 a 40 px, sem corte) vazio de 82 para 1 e dobrado de 68
+  para 23. Arcos de 30° a 180°, elipses e retângulos finos, triângulos e polígonos sorteados:
+  pixel a pixel iguais; nos arcos curtos, que seguem a regra antiga, 67 com L e 276 pontas sem o
+  pixel do fim em 1.200 (95 e 243). Fica: a ponta sem pixel em cerca de um quinto das pontas,
+  igual à dos arcos curtos; o U com faixa de 0,7 px ou mais (168 dos 600), cuja diagonal no canto
+  passa de 1 px, segue amostrado, e é dele todo vazio e todo dobrado que sobrou; a fenda fina
+  dobrada dentro de uma forma grossa segue amostrada, porque `_has_both_walls` lê a direção da
+  fenda pela corda entre as pontas da linha; e dobra com raio abaixo de cerca de 0,7 px vira
+  tanto quanto uma ponta dentro de 1 px. Os dois primeiros estão nos "Limits" do README. O
+  gerador desta medida não é o da de antes (578 de 600 arcos e 305 de 2.000 U), que era de um
+  spike apagado: os números de antes foram refeitos com o gerador novo;
 - custo: forma fina muito maior que o canvas (4 s), 1.600 contornos finos diagonais (2,7 s); a
   estrela de 4.000 vértices caiu de 3,7 s para 0,7 s em 06/12 (o teste do vão para no primeiro
   vértice longe), mas uma faixa fina de 4.000 vértices ainda leva 2 s, porque o vão de uma forma
