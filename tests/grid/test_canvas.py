@@ -187,6 +187,15 @@ def test_reduced_tells_colors_apart_by_every_channel() -> None:
         _ = canvas.reduced(2)
 
 
+def test_reduced_tells_colors_apart_by_their_alpha_too() -> None:
+    # A block opaque in one corner and see-through in another was not drawn as one pixel.
+    canvas = Canvas(2, 2)
+    canvas.rect(0, 0, 2, 2, RED)
+    canvas.paint(1, 1, (*RED[:3], 128))
+    with pytest.raises(SettingError, match="not one color"):
+        _ = canvas.reduced(2)
+
+
 def test_enlarged_needs_a_positive_integer() -> None:
     with pytest.raises(ValueError, match="factor"):
         _ = Canvas(1, 1).enlarged(0)

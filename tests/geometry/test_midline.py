@@ -38,6 +38,29 @@ def test_a_thin_triangle_with_two_like_corners_has_one_middle_line() -> None:
     assert lines == {midline(corners, 1)}
 
 
+def test_a_thin_triangle_with_two_like_corners_keeps_its_middle_line_wherever_it_is_moved() -> None:
+    # The two corners are as far from the tip, but for the noise of where it lies: the distances
+    # are rounded before they are compared, or the noise picks the end (review, 07/12).
+    corners = [(0, 0.5), (10, 0), (10, 1)]
+    line = midline(corners, 1.2)
+    assert line is not None
+    for step in range(200):
+        dx, dy = 0.1 * step + 0.013, 0.07 * step + 0.029
+        moved = midline([(x + dx, y + dy) for x, y in corners], 1.2)
+        assert moved is not None
+        back = [(x - dx, y - dy) for x, y in moved]
+        assert back == [pytest.approx(point, abs=1e-9) for point in line]
+
+
+def test_a_thin_band_runs_between_its_two_vertices_farthest_apart() -> None:
+    # The search starts from the vertex farthest from the middle, an end, and the line runs from
+    # the vertex farthest from it: from the innermost one, the band split between two corners
+    # 10.5 apart, short of the 10.55 between (0, 0) and (10.5, 1) (review, 07/12).
+    band = [(0, 0), (10, 0), (10.5, 1), (0, 1)]
+    expected = ((0, 0.5), (0.4833927821195606, 0.5), (9.67177767743677, 0.5), (10.25, 0.5))
+    assert midline(band, 1.2) == expected
+
+
 def test_the_line_of_a_round_shape_runs_from_tip_to_tip_without_turning_back() -> None:
     # Regression (audit, 04/11): the first end landed on the far tip, and the line doubled back.
     line = midline(_points(ellipse(20, 20, 10, 0.4)), 1)
