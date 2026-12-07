@@ -97,6 +97,9 @@ def _render(arguments: _Arguments) -> int:
 
 
 def _watch(arguments: _Arguments) -> int:
+    # A scene that is not there yet would be waited for in silence, after one false message.
+    if not arguments.scene.is_file():
+        return _bad_input(FileNotFoundError(f"{arguments.scene}: no such scene file"))
     output = arguments.output or arguments.scene.with_suffix(".png")
     session = LiveSession(arguments.scene, output, scale=arguments.scale, also=arguments.also)
     if arguments.once:

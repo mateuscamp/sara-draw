@@ -3,6 +3,7 @@ from pathlib import Path
 
 import pytest
 
+from ai_draw import cli
 from ai_draw.cli import main
 from ai_draw.grid.canvas import Canvas
 from ai_draw.io.png import read_png, write_png
@@ -186,3 +187,23 @@ def test_render_to_a_place_it_cannot_write_exits_2(tmp_path: Path) -> None:
     blocker = tmp_path / "a_file"
     _ = blocker.write_text("", encoding="utf-8")
     assert main(["render", str(write_scene(tmp_path)), "-o", str(blocker / "out.png")]) == 2
+
+
+def _no_loop(*_: object, **_settings: object) -> None:
+    """Stands in for the watch loop, which would wait for ever."""
+
+
+@pytest.mark.parametrize("name", ["missing.py", "folder"])
+def test_watch_of_a_scene_that_is_not_a_file_exits_2(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+    name: str,
+) -> None:
+    # Regression (use test, 06/12): it said "kept the last good picture" with no picture drawn,
+    # and waited for the file to appear. The loop is replaced so that a wait ends the test.
+    monkeypatch.setattr(cli, "run", _no_loop)
+    (tmp_path / "folder").mkdir()
+    missing = tmp_path / name
+    assert main(["watch", str(missing), "--no-viewer"]) == 2
+    assert str(missing) in capsys.readouterr().err
