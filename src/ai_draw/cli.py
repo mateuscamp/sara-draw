@@ -56,9 +56,17 @@ def _line_color(text: str) -> tuple[int, int, int, int]:
         raise argparse.ArgumentTypeError(str(error)) from error
 
 
+def _version() -> str:
+    """The installed version; run from its source, the package has no metadata to read it from."""
+    try:
+        return metadata.version("ai-draw")
+    except metadata.PackageNotFoundError:
+        return "(not installed)"
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="ai-draw", description="Vector drawing to PNG.")
-    version = f"%(prog)s {metadata.version('ai-draw')}"
+    version = f"%(prog)s {_version()}"
     _ = parser.add_argument("--version", action="version", version=version)
     commands = parser.add_subparsers(dest="command", required=True)
     render = commands.add_parser("render", help="draw a scene file to a PNG")

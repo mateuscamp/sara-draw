@@ -191,6 +191,11 @@ def test_render_to_a_place_it_cannot_write_exits_2(tmp_path: Path) -> None:
     assert main(["render", str(write_scene(tmp_path)), "-o", str(blocker / "out.png")]) == 2
 
 
+def _not_installed(name: str) -> str:
+    """Stands in for importlib.metadata.version when the package runs from its source."""
+    raise metadata.PackageNotFoundError(name)
+
+
 def _no_loop(*_: object, **_settings: object) -> None:
     """Stands in for the watch loop, which would wait for ever."""
 
@@ -247,3 +252,21 @@ def test_lint_scale_of_a_picture_that_is_not_enlarged_exits_2(
     write_png(picture, target)
     assert main(["lint", str(target), "--scale", "2"]) == 2
     assert "not one color" in capsys.readouterr().err
+
+
+def test_a_command_runs_when_the_package_has_no_metadata(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Regression (review, 07/12): the version was read while the parser was built, and run from
+    # its source without being installed every command failed with PackageNotFoundError.
+    monkeypatch.setattr(metadata, "version", _not_installed)
+    assert main(["render", str(write_scene(tmp_path))]) == 0
+
+
+def test_version_says_when_the_package_is_not_installed(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(metadata, "version", _not_installed)
+    with pytest.raises(SystemExit):
+        _ = main(["--version"])
+    assert capsys.readouterr().out == "ai-draw (not installed)\n"
