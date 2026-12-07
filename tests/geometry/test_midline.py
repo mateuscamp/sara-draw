@@ -87,6 +87,49 @@ def test_a_thin_arc_past_a_half_turn_has_a_middle_line_along_it() -> None:
     assert math.dist(right, (8, 0)) < 0.25
 
 
+def test_a_thin_arc_cut_into_short_steps_has_a_middle_line_to_both_its_ends() -> None:
+    # Regression (review, 07/12): every vertex within the width of a blunt end has the whole half
+    # turn within its reach, and the outer side turns a little more: on steps of a fifth of a
+    # pixel the end was taken on that side, most of a pixel short of the end of the band.
+    angles = [math.radians(270 * step / 188) for step in range(189)]
+    outer = [(8.2 * math.cos(a), 8.2 * math.sin(a)) for a in angles]
+    inner = [(7.8 * math.cos(a), 7.8 * math.sin(a)) for a in reversed(angles)]
+    line = midline((*outer, *inner), 1)
+    assert line is not None
+    low, right = sorted([line[0], line[-1]])
+    assert math.dist(low, (0, -8)) < 0.25
+    assert math.dist(right, (8, 0)) < 0.25
+
+
+@pytest.mark.parametrize("move", [(-3, -3), (-4, 2)])
+def test_a_thin_arc_moved_by_whole_pixels_has_the_same_middle_line_moved(
+    move: tuple[int, int],
+) -> None:
+    # Regression (review, 07/12): the two ends of a band turn back alike, and so do the two
+    # corners of each. Rounding chose among them, so a move changed where the line starts, or
+    # the corner it starts from and with it the line's points.
+    angles = [math.radians(270 * step / 48) for step in range(49)]
+    outer = [(8.2 * math.cos(a), 8.2 * math.sin(a)) for a in angles]
+    inner = [(7.8 * math.cos(a), 7.8 * math.sin(a)) for a in reversed(angles)]
+    (across, down), home = move, midline((*outer, *inner), 1)
+    away = midline([(x + across, y + down) for x, y in (*outer, *inner)], 1)
+    assert home is not None
+    assert away is not None
+    assert [(x - across, y - down) for x, y in away] == [pytest.approx(point) for point in home]
+
+
+def test_a_thin_u_moved_by_whole_pixels_has_the_same_middle_line_moved() -> None:
+    # The same, at the second end: the two corners of a blunt end between straight sides turn
+    # back exactly alike.
+    outer = [(5.7, 6.1), (5.7, 15.6), (13.4, 15.6), (13.4, 6.1)]
+    inner = [(13.2, 6.1), (13.2, 15.4), (5.9, 15.4), (5.9, 6.1)]
+    home = midline((*outer, *inner), 1)
+    away = midline([(x, y + 5) for x, y in (*outer, *inner)], 1)
+    assert home is not None
+    assert away is not None
+    assert [(x, y - 5) for x, y in away] == [pytest.approx(point) for point in home]
+
+
 def test_a_thin_u_with_a_vertex_given_twice_has_the_same_middle_line() -> None:
     # A repeated vertex has an edge of no length, and the turn at it would go unseen.
     outer = [(2, 1), (2, 9), (12, 9), (12, 1)]
@@ -113,8 +156,26 @@ def test_a_thin_u_has_the_same_ends_wherever_its_contour_starts(
 ) -> None:
     # One end is blunt and the other a point: both corners of the blunt one turn back more than
     # the point does, and the second end must still be the point, on either side of the seam.
-    outline = [(2, 1), (2, 9), (12, 9), (12, 1), (11.6, 3), (11.6, 8.6), (2.4, 8.6), (2.4, 1)]
+    # The blunt end is narrow and the point short, or the point would turn back the most now
+    # that a turn counts less the farther it is (07/12).
+    outline = [(2, 1), (2, 9), (12, 9), (12, 1), (11.6, 2), (11.6, 8.6), (2.2, 8.6), (2.2, 1)]
     contour = [*outline[start:], *outline[:start]]
     line = midline(contour[::-1] if turned else contour, 1)
     assert line is not None
-    assert sorted([line[0], line[-1]]) == [pytest.approx((2.2, 1)), pytest.approx((12, 1))]
+    assert sorted([line[0], line[-1]]) == [pytest.approx((2.1, 1)), pytest.approx((12, 1))]
+
+
+@pytest.mark.parametrize("scale", [1, 4])
+def test_a_thin_hook_has_a_middle_line_from_its_curl_to_its_tail(scale: int) -> None:
+    # The curl turns three quarters of a turn in a few pixels, more than an end does, but not
+    # within the width, and that is what makes an end. Four times larger and read with four
+    # times the width, it is the same shape.
+    angles = [math.radians(15 * step) for step in range(19)]
+    outer = [(math.cos(a), math.sin(a)) for a in angles]
+    inner = [(0.6 * math.cos(a), 0.6 * math.sin(a)) for a in reversed(angles)]
+    hook = [(scale * x, scale * y) for x, y in (*outer, (8, -1), (8, -0.6), *inner)]
+    line = midline(hook, scale)
+    assert line is not None
+    curl, tail = sorted([line[0], line[-1]])
+    assert math.dist(curl, (0.8 * scale, 0)) < 0.25 * scale
+    assert math.dist(tail, (8 * scale, -0.8 * scale)) < 0.25 * scale

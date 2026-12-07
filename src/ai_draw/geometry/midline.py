@@ -27,6 +27,9 @@ if TYPE_CHECKING:
 
 __all__ = ["distance_to_line", "midline", "straightened"]
 
+# Turns this close, in radians, are the same turn: what rounding adds is far smaller.
+_ALIKE = 1e-9
+
 
 def midline(points: Sequence[Point], width: float) -> tuple[Point, ...] | None:
     """The middle line of the closed contour ``points``, if it is thinner than ``width``.
@@ -138,13 +141,24 @@ def _turned_ends(outline: list[Point], width: float) -> tuple[list[Point], int, 
     along = _lengths([*outline, outline[0]])
     around = along.pop()
     back = _turned_back(_turns(outline), along, around, width)
-    first = max(range(len(outline)), key=back.__getitem__)
+    first = _most_turned(range(len(outline)), back)
     away = [
         index
         for index, place in enumerate(along)
         if around / 4 < (place - along[first]) % around < 3 * around / 4
     ]
-    return (outline, first, max(away, key=back.__getitem__)) if away else None
+    return (outline, first, _most_turned(away, back)) if away else None
+
+
+def _most_turned(indices: Sequence[int], back: list[float]) -> int:
+    """The first of ``indices`` where the outline turns back as much as at any of them.
+
+    The two ends of a band turn back alike, and so do the two corners of a blunt end. Within
+    ``_ALIKE`` they are a tie, or rounding would choose, and the same shape a few pixels away
+    would get its line from another corner (review, 07/12).
+    """
+    most = max(back[index] for index in indices)
+    return next(index for index in indices if back[index] >= most - _ALIKE)
 
 
 def _turns(outline: list[Point]) -> list[float]:
@@ -167,17 +181,28 @@ def _turn(before: Point, at: Point, after: Point) -> float:
 def _turned_back(
     turns: list[float], along: list[float], around: float, reach: float
 ) -> list[float]:
-    """How much the outline turns within ``reach`` of each vertex, measured along it.
+    """How much the outline turns near each vertex: a turn counts less the farther along it is.
 
-    Three laps of running sums, so that a window across the first vertex is one difference.
+    Whole at the vertex, down to nothing at ``reach``. Counted whole all the way, every vertex
+    within ``reach`` of a blunt end has the same half turn, and the end was taken on a side, up
+    to a pixel short, on an outline cut into steps shorter than that (review, 07/12).
+
+    Three laps of running sums, of the turns and of each turn times its place, so that a window
+    across the first vertex is a few differences.
     """
     laps = [place + lap * around for lap in (-1, 0, 1) for place in along]
     summed = list(itertools.accumulate(turns * 3, initial=0.0))
-    return [
-        summed[bisect.bisect_right(laps, place + reach)]
-        - summed[bisect.bisect_left(laps, place - reach)]
-        for place in along
-    ]
+    placed = (turn * place for turn, place in zip(turns * 3, laps, strict=True))
+    moments = list(itertools.accumulate(placed, initial=0.0))
+
+    def near(place: float) -> float:
+        low, at = bisect.bisect_left(laps, place - reach), bisect.bisect_left(laps, place)
+        high = bisect.bisect_right(laps, place + reach)
+        before = place * (summed[at] - summed[low]) - (moments[at] - moments[low])
+        after = (moments[high] - moments[at]) - place * (summed[high] - summed[at])
+        return summed[high] - summed[low] - (before + after) / reach
+
+    return [near(place) for place in along]
 
 
 def _apart(near: list[Point], far: list[Point], width: float) -> bool:

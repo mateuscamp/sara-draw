@@ -132,6 +132,17 @@ def test_a_thin_arc_past_a_half_turn_fills_as_a_clean_line() -> None:
     assert (l_corners(cells), components(cells)) == (0, 1)
 
 
+def test_a_thin_arc_cut_into_short_steps_fills_up_to_both_its_ends() -> None:
+    # Regression (review, 07/12): on steps of a fifth of a pixel the line stopped most of a pixel
+    # short of the far end of this band of 270 degrees, and the pixel of that end stayed empty.
+    angles = [math.radians(270 * step / 188) for step in range(189)]
+    outer = [(12.3 + 8.2 * math.cos(a), 10.5 + 8.2 * math.sin(a)) for a in angles]
+    inner = [(12.3 + 7.8 * math.cos(a), 10.5 + 7.8 * math.sin(a)) for a in reversed(angles)]
+    canvas = Canvas(24, 24)
+    fill(canvas, polygon([*outer, *inner]), INK)
+    assert {(20, 10), (12, 2)} <= set(cells_of(canvas))
+
+
 def test_a_thin_contour_that_crosses_a_shape_keeps_the_slit_it_cuts() -> None:
     # Regression (audit, 04/11): one point decided the whole contour, past the square here, and
     # the slit filled in.
