@@ -8,12 +8,14 @@ A scene is a Python file with a ``draw()`` that returns a ``Canvas``::
     ai-draw watch scene.py --scale 8           # redraws on every save, shown in imv
     ai-draw palette scene.py --near 10         # colors in use, and the pairs this close
     ai-draw lint sprite.png --line '#221c28'   # pixel-art defects; exit 1 if any
+    ai-draw --version
 """
 
 from __future__ import annotations
 
 import argparse
 import sys
+from importlib import metadata
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -55,6 +57,8 @@ def _line_color(text: str) -> tuple[int, int, int, int]:
 
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="ai-draw", description="Vector drawing to PNG.")
+    version = f"%(prog)s {metadata.version('ai-draw')}"
+    _ = parser.add_argument("--version", action="version", version=version)
     commands = parser.add_subparsers(dest="command", required=True)
     render = commands.add_parser("render", help="draw a scene file to a PNG")
     watch = commands.add_parser("watch", help="redraw a scene every time it is saved")

@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
+from importlib import metadata
 from pathlib import Path
 
 import pytest
@@ -207,3 +208,10 @@ def test_watch_of_a_scene_that_is_not_a_file_exits_2(
     missing = tmp_path / name
     assert main(["watch", str(missing), "--no-viewer"]) == 2
     assert str(missing) in capsys.readouterr().err
+
+
+def test_version_names_the_installed_one(capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit) as exit_:
+        _ = main(["--version"])
+    assert exit_.value.code == 0
+    assert capsys.readouterr().out == f"ai-draw {metadata.version('ai-draw')}\n"
