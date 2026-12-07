@@ -735,7 +735,10 @@ Pendente da revisão de 04/11:
   mas o "however far it bends" do README não vale ali; numa curva com cauda reta longa, pixels a
   mais de 2 px da faixa em 4 de 120 (nenhum no `main`), pelo `pixel/line`, com as formas com L
   de 118 para 6. Depois do desempate pelo lugar, em 40 formas de cada classe desta amostra, com 7
-  inícios de contorno e os dois sentidos, nenhuma muda o preenchimento. O
+  inícios de contorno e os dois sentidos, nenhuma muda o preenchimento; a auditoria do delta, com
+  outro gerador, achou faixas em S que ainda mudam com o início (3 de 20, as mesmas de antes do
+  desempate; 4 de 20 no `main`; uma delas com 3 preenchimentos em 140 combinações de início e
+  sentido), e isso fica aberto. O
   gerador desta medida não é o da de antes (578 de 600 arcos e 305 de 2.000 U), que era de um
   spike apagado: os números de antes foram refeitos com o gerador novo;
 - custo: forma fina muito maior que o canvas (4 s), 1.600 contornos finos diagonais (2,7 s); a
