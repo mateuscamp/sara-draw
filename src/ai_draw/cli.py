@@ -118,15 +118,15 @@ def _watch(arguments: _Arguments) -> int:
 
 def _palette(arguments: _Arguments) -> int:
     try:
-        canvas = load_scene(arguments.scene)
+        used = collect({arguments.scene.stem: load_scene(arguments.scene)})
+        near = arguments.near
+        pairs = [] if near is None else near_pairs([use.color for use in used], near)
     except (ValueError, OSError) as error:
         return _bad_input(error)
-    used = collect({arguments.scene.stem: canvas})
     for use in used:
         print(f"{to_hex(use.color)}  {use.pixels} px")  # noqa: T201  # motivo: the command's output
-    if arguments.near is not None:
-        for first, second in near_pairs([use.color for use in used], arguments.near):
-            print(f"near: {to_hex(first)} {to_hex(second)}")  # noqa: T201  # motivo: the command's output
+    for first, second in pairs:
+        print(f"near: {to_hex(first)} {to_hex(second)}")  # noqa: T201  # motivo: the command's output
     return 0
 
 

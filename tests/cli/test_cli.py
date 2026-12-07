@@ -140,8 +140,9 @@ def draw() -> Canvas:
     [
         ["--line", "#ff00ff"],
         ["--line", "#c82828", "--width", "0"],
+        ["--near", "-1"],
     ],
-    ids=["line color not in the picture", "width 0"],
+    ids=["line color not in the picture", "width 0", "near below 0"],
 )
 def test_lint_with_a_bad_setting_exits_2(tmp_path: Path, arguments: list[str]) -> None:
     assert main(["lint", str(write_scene(tmp_path, CLEAN_SCENE)), *arguments]) == 2
@@ -215,3 +216,11 @@ def test_version_names_the_installed_one(capsys: pytest.CaptureFixture[str]) -> 
         _ = main(["--version"])
     assert exit_.value.code == 0
     assert capsys.readouterr().out == f"ai-draw {metadata.version('ai-draw')}\n"
+
+
+def test_palette_with_a_negative_near_exits_2_before_listing(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert main(["palette", str(write_scene(tmp_path)), "--near", "-1"]) == 2
+    output = capsys.readouterr()
+    assert (output.out, "tolerance=-1" in output.err) == ("", True)

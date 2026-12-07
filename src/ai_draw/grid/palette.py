@@ -18,7 +18,7 @@ import re
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from ai_draw.errors import ColorError
+from ai_draw.errors import ColorError, SettingError
 from ai_draw.grid.arrays import color_counts, color_mask
 from ai_draw.grid.canvas import CLEAR
 
@@ -165,7 +165,13 @@ def distance(first: Color, second: Color) -> int:
 
 
 def near_pairs(colors: Sequence[Color], tolerance: int) -> list[tuple[Color, Color]]:
-    """The pairs, in list order, whose ``distance`` is at most ``tolerance``."""
+    """The pairs, in list order, whose ``distance`` is at most ``tolerance``.
+
+    A tolerance below 0 is refused: no pair is that close, and none would be found in silence.
+    """
+    if tolerance < 0:
+        message = f"tolerance={tolerance!r}, expected 0 or more"
+        raise SettingError(message)
     return [
         (first, second)
         for index, first in enumerate(colors)

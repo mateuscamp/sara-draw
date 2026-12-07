@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 import pytest
 
+from ai_draw.errors import SettingError
 from ai_draw.grid.canvas import CLEAR, Canvas, Color
 from ai_draw.grid.palette import (
     ColorUse,
@@ -108,6 +109,16 @@ TOWN = Palette(
         Family.of("grass", ["5aaa46 base", "60a64a lit"]),
     )
 )
+
+
+def test_near_pairs_at_tolerance_0_are_the_same_color_twice() -> None:
+    assert near_pairs([RED, ALMOST_RED, RED], 0) == [(RED, RED)]
+
+
+def test_near_pairs_refuse_a_negative_tolerance() -> None:
+    # Regression (use test, 06/12): no pair is ever that close, so it found none, in silence.
+    with pytest.raises(SettingError, match=r"tolerance=-1, expected 0 or more"):
+        _ = near_pairs([RED, ALMOST_RED], -1)
 
 
 def test_merge_folds_near_colors_of_a_family_into_the_most_used() -> None:
