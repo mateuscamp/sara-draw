@@ -6,7 +6,7 @@ import pytest
 
 from ai_draw.geometry.midline import distance_to_line, midline, straightened
 from ai_draw.geometry.path import Path, Point, ellipse, polygon, rect
-from bands import S_BAND
+from bands import ARC_BAND, S_BAND
 
 
 def _points(path: Path) -> tuple[Point, ...]:
@@ -104,6 +104,14 @@ def test_a_thin_s_has_the_same_middle_line_wherever_its_contour_starts(start: in
     contour = [*S_BAND[start:], *S_BAND[:start]]
     assert midline(contour, 1) == midline(S_BAND, 1)
     assert midline(contour[::-1], 1) == midline(S_BAND, 1)
+
+
+def test_a_thin_band_closed_by_its_first_point_has_one_middle_line_wherever_it_starts() -> None:
+    # Regression (audit, 07/12): a contour that ends on its first point counted that point twice,
+    # and the point counted twice moved the middle of the outline with where the contour started.
+    contours = [[*ARC_BAND[start:], *ARC_BAND[:start]] for start in range(len(ARC_BAND))]
+    closed = [[*way, way[0]] for contour in contours for way in (contour, contour[::-1])]
+    assert {midline(contour, 1) for contour in closed} == {midline(ARC_BAND, 1)}
 
 
 def test_a_thin_arc_past_a_half_turn_has_a_middle_line_along_it() -> None:

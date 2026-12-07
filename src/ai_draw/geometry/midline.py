@@ -104,12 +104,17 @@ def _thin_sides(points: Sequence[Point], width: float) -> tuple[list[Point], lis
     half turn (a U, an arc of 270 degrees) they are not: split there, each side holds a piece
     of both and they look far apart, so the shape was sampled as nothing or as its own outline
     (06/12). The ends are then looked for where the outline turns back.
+
+    A point repeated in a row, or the first one closing the contour, counts once: counted twice
+    it moved the middle of the outline, and the ends, with where the contour started (audit,
+    07/12).
     """
-    straight = _sides(points, *_far_ends(points))
+    outline = [point for point, _ in itertools.groupby(points)]
+    outline = outline[: -1 if len(outline) > 1 and outline[0] == outline[-1] else None]
+    straight = _sides(outline, *_far_ends(outline))
     if not _apart(*straight, width):
         return straight
-    outline = [point for point, _ in itertools.groupby(points)]
-    ends = _turned_ends(outline[: -1 if outline[0] == outline[-1] else None], width)
+    ends = _turned_ends(outline, width)
     if ends is None:
         return None
     bent = _sides(*ends)

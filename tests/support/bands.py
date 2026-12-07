@@ -74,3 +74,15 @@ S_BAND = [
     (30.15, 19.85),
 ]
 """A band 0.6 px wide along an S, its outline cut every 0.8 px (audit, 07/12)."""
+
+ARC_BAND = [
+    (36.59, 37.24),
+    (36.44, 36.68),
+    (36.37, 36.12),
+    (36.4, 35.54),
+    (35.69, 35.51),
+    (35.67, 36.15),
+    (35.74, 36.81),
+    (35.92, 37.43),
+]
+"""A short band bent a little, cut coarse: closed by its first point, it moved (audit, 07/12)."""
