@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
+import itertools
 import math
 
 import pytest
@@ -99,6 +100,25 @@ def test_a_thin_arc_cut_into_short_steps_has_a_middle_line_to_both_its_ends() ->
     low, right = sorted([line[0], line[-1]])
     assert math.dist(low, (0, -8)) < 0.25
     assert math.dist(right, (8, 0)) < 0.25
+
+
+def test_the_middle_line_of_a_thin_arc_has_no_point_twice() -> None:
+    # Halfway along, each side of this band has a vertex at the same share of its length, but
+    # for rounding: the line had two points there or one, by where the band was (07/12).
+    angles = [math.radians(270 * step / 48) for step in range(49)]
+    outer = [(8.2 * math.cos(a), 8.2 * math.sin(a)) for a in angles]
+    inner = [(7.8 * math.cos(a), 7.8 * math.sin(a)) for a in reversed(angles)]
+    line = midline((*outer, *inner), 1)
+    assert line is not None
+    assert min(math.dist(start, end) for start, end in itertools.pairwise(line)) > 1e-9
+
+
+def test_vertices_a_little_apart_along_the_two_sides_each_keep_their_point() -> None:
+    # Only shares that rounding alone tells apart are one: these are 0.05 px apart on 10.
+    band = [(0, 0), (4, 0), (10, 0), (10, 0.4), (3.65, 0.4), (0, 0.4)]
+    line = midline(band, 1)
+    assert line is not None
+    assert sorted(x for x, _ in line) == pytest.approx([0, 0.2, 3.8, 3.85, 9.8, 10])
 
 
 @pytest.mark.parametrize("move", [(-3, -3), (-4, 2)])

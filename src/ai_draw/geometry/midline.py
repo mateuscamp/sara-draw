@@ -27,7 +27,8 @@ if TYPE_CHECKING:
 
 __all__ = ["distance_to_line", "midline", "straightened"]
 
-# Turns this close, in radians, are the same turn: what rounding adds is far smaller.
+# Turns this close, in radians, are the same turn, and shares of a length this close the same
+# share: what rounding adds is far smaller.
 _ALIKE = 1e-9
 
 
@@ -228,14 +229,27 @@ def _to_segment(point: Point, start: Point, end: Point) -> float:
 
 
 def _middles(near: list[Point], far: list[Point]) -> list[Point]:
-    """The halfway points between the sides, at each vertex's share of its side's length."""
+    """The halfway points between the sides, at each vertex's share of its side's length.
+
+    One point where both sides have a vertex at the same share. Rounding tells the two shares
+    apart or not by where the shape is, and the line had two points there, or one (07/12).
+    """
     near_lengths, far_lengths = _lengths(near), _lengths(far)
     shares = {length / near_lengths[-1] for length in near_lengths}
     shares |= {length / far_lengths[-1] for length in far_lengths}
     return [
         _halfway(_at(near, near_lengths, share), _at(far, far_lengths, share))
-        for share in sorted(shares - {0.0, 1.0})
+        for share in _told_apart(sorted(shares - {0.0, 1.0}))
     ]
+
+
+def _told_apart(shares: list[float]) -> list[float]:
+    """``shares``, which come in order, without those within ``_ALIKE`` of the one kept before."""
+    kept: list[float] = []
+    for share in shares:
+        if not kept or share - kept[-1] > _ALIKE:
+            kept.append(share)
+    return kept
 
 
 def _lengths(side: list[Point]) -> list[float]:
