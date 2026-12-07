@@ -25,11 +25,16 @@ if TYPE_CHECKING:
 
     from ai_draw.geometry.path import Point
 
+    # How far out a vertex is, negated, and where: what sorts the outer one first.
+    Place = tuple[float, float, float]
+
 __all__ = ["distance_to_line", "midline", "straightened"]
 
 # Turns this close, in radians, are the same turn, and shares of a length this close the same
 # share: what rounding adds is far smaller.
 _ALIKE = 1e-9
+# Decimal places of a pixel kept to compare two places, for the same reason.
+_PLACES = 6
 
 
 def midline(points: Sequence[Point], width: float) -> tuple[Point, ...] | None:
@@ -142,24 +147,46 @@ def _turned_ends(outline: list[Point], width: float) -> tuple[list[Point], int, 
     along = _lengths([*outline, outline[0]])
     around = along.pop()
     back = _turned_back(_turns(outline), along, around, width)
-    first = _most_turned(range(len(outline)), back)
+    order = _outer_first(outline)
+    first = _most_turned(range(len(outline)), back, order)
     away = [
         index
         for index, place in enumerate(along)
         if around / 4 < (place - along[first]) % around < 3 * around / 4
     ]
-    return (outline, first, _most_turned(away, back)) if away else None
+    return (outline, first, _most_turned(away, back, order)) if away else None
 
 
-def _most_turned(indices: Sequence[int], back: list[float]) -> int:
-    """The first of ``indices`` where the outline turns back as much as at any of them.
+def _most_turned(indices: Sequence[int], back: list[float], order: list[Place]) -> int:
+    """The one of ``indices`` where the outline turns back the most: on a tie, the least ``order``.
 
     The two ends of a band turn back alike, and so do the two corners of a blunt end. Within
     ``_ALIKE`` they are a tie, or rounding would choose, and the same shape a few pixels away
     would get its line from another corner (review, 07/12).
     """
     most = max(back[index] for index in indices)
-    return next(index for index in indices if back[index] >= most - _ALIKE)
+    alike = (index for index in indices if back[index] >= most - _ALIKE)
+    return min(alike, key=order.__getitem__)
+
+
+def _outer_first(outline: list[Point]) -> list[Place]:
+    """What puts each vertex before another: farther from the middle of the outline, then its place.
+
+    It settles a tie by where the vertices are, never by their index: taken by index, the line
+    of a U ran between other corners by where its contour started, and the U filled differently
+    (audit, 07/12). The farthest corners of two blunt ends are the outer ones, so a shape that
+    is its own mirror image keeps a line that is too.
+    """
+    count = len(outline)
+    middle = (math.fsum(x for x, _ in outline) / count, math.fsum(y for _, y in outline) / count)
+    return [
+        (
+            -round(math.dist(point, middle), _PLACES),
+            round(point[0], _PLACES),
+            round(point[1], _PLACES),
+        )
+        for point in outline
+    ]
 
 
 def _turns(outline: list[Point]) -> list[float]:

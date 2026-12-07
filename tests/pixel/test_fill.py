@@ -120,6 +120,27 @@ def test_a_thin_u_fills_as_the_line_along_its_middle() -> None:
     ]
 
 
+@pytest.mark.parametrize("start", range(8))
+@pytest.mark.parametrize("turned", [False, True])
+def test_a_thin_u_fills_the_same_wherever_its_contour_starts(start: int, *, turned: bool) -> None:
+    # Regression (audit, 07/12): the four corners of its two blunt ends turn back alike, and the
+    # line ran between the first two by index: a corner of the U lost its pixel by where the
+    # contour started and by which way it went.
+    corners = [(1.2, 1), (1.2, 7.5), (8.8, 7.5), (8.8, 1), (8.3, 1), (8.3, 7), (1.7, 7), (1.7, 1)]
+    contour = [*corners[start:], *corners[:start]]
+    assert filled(polygon(contour[::-1] if turned else contour), (10, 9)) == [
+        "..........",
+        ".#......#.",
+        ".#......#.",
+        ".#......#.",
+        ".#......#.",
+        ".#......#.",
+        ".#......#.",
+        ".########.",
+        "..........",
+    ]
+
+
 def test_a_thin_arc_past_a_half_turn_fills_as_a_clean_line() -> None:
     # Regression (06/12): read as wide, it was sampled and bridged with its own outline, which
     # doubled the line: 8 L corners on this band of 270 degrees.

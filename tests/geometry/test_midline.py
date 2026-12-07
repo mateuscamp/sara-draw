@@ -150,6 +150,18 @@ def test_a_thin_u_moved_by_whole_pixels_has_the_same_middle_line_moved() -> None
     assert [(x, y - 5) for x, y in away] == [pytest.approx(point) for point in home]
 
 
+def test_a_thin_u_moved_sideways_by_whole_pixels_has_the_same_middle_line_moved() -> None:
+    # Its two outer corners are as far from the middle of the outline, but for rounding: three
+    # pixels to the left the other one came out the farther, and the line ran the other way.
+    outer = [(5.7, 6.1), (5.7, 15.6), (13.4, 15.6), (13.4, 6.1)]
+    inner = [(13.2, 6.1), (13.2, 15.4), (5.9, 15.4), (5.9, 6.1)]
+    home = midline((*outer, *inner), 1)
+    away = midline([(x - 3, y) for x, y in (*outer, *inner)], 1)
+    assert home is not None
+    assert away is not None
+    assert [(x + 3, y) for x, y in away] == [pytest.approx(point) for point in home]
+
+
 def test_a_thin_u_with_a_vertex_given_twice_has_the_same_middle_line() -> None:
     # A repeated vertex has an edge of no length, and the turn at it would go unseen.
     outer = [(2, 1), (2, 9), (12, 9), (12, 1)]
@@ -183,6 +195,65 @@ def test_a_thin_u_has_the_same_ends_wherever_its_contour_starts(
     line = midline(contour[::-1] if turned else contour, 1)
     assert line is not None
     assert sorted([line[0], line[-1]]) == [pytest.approx((2.1, 1)), pytest.approx((12, 1))]
+
+
+def _round_u(radius: float) -> list[Point]:
+    """One side of a U around x = 16: legs of 8 pixels and a half circle, cut every half pixel."""
+    turn = int(math.pi * radius / 0.5)
+    angles = [math.pi * step / turn for step in range(turn)]
+    down = [(16 - radius, 1 + step / 2) for step in range(16)]
+    bend = [(16 - radius * math.cos(a), 9 + radius * math.sin(a)) for a in angles]
+    up = [(16 + radius, 9 - step / 2) for step in range(17)]
+    return [*down, *bend, *up]
+
+
+def test_a_thin_u_cut_fine_has_the_same_middle_line_wherever_its_contour_starts() -> None:
+    # Regression (audit, 07/12): the four corners of its two blunt ends turn back alike, and the
+    # first by index was taken: the line ran between other corners by where the contour started
+    # and by which way it went.
+    outline = [*_round_u(6.7), *_round_u(5.9)[::-1]]
+    at_each_corner_and_between = [0, 1, 37, 74, 75, 76, 110, 144]
+    contours = [[*outline[start:], *outline[:start]] for start in at_each_corner_and_between]
+    lines = {midline(contour[::way], 1) for contour in contours for way in (1, -1)}
+    assert lines == {midline(outline, 1)}
+
+
+def test_a_thin_u_that_is_its_own_mirror_image_has_a_middle_line_that_is_too() -> None:
+    # Of the corners that turn back alike, an end is the outer one: taken in reading order
+    # alone, the line ran from an outer corner to an inner one, and a leg came out longer.
+    outline = [*_round_u(6.7), *_round_u(5.9)[::-1]]
+    line = midline([*outline[40:], *outline[:40]], 1)
+    assert line is not None
+    assert line[-1] == pytest.approx((32 - line[0][0], line[0][1]))
+    assert all(distance_to_line((32 - x, y), line) < 1e-9 for x, y in line)
+
+
+def test_a_thin_u_cut_fine_has_a_middle_line_between_its_outer_corners() -> None:
+    # Of the corners of a blunt end that turn back alike, the end is the outer one, as it is on
+    # a curve, where the outer side turns back the more.
+    line = midline([*_round_u(6.7), *_round_u(5.9)[::-1]], 1)
+    assert line is not None
+    assert (line[0], line[-1]) == (pytest.approx((9.3, 1)), pytest.approx((22.7, 1)))
+
+
+def test_the_middle_line_of_a_shape_with_two_like_ends_starts_at_the_left_one() -> None:
+    # Nothing in this tilted U tells one end from the other: their place does, left before
+    # right, so that the line is drawn the same way wherever the contour starts.
+    tilted = [(3, 11), (11, 19), (21, 9), (13, 1), (12.6, 1.4), (20.2, 9), (11, 18.2), (3.4, 10.6)]
+    line = midline(tilted, 1)
+    assert line is not None
+    assert (line[0], line[-1]) == (pytest.approx((3.2, 10.8)), pytest.approx((12.8, 1.2)))
+
+
+def test_the_middle_line_of_a_shape_with_one_end_above_the_other_starts_at_the_upper_one() -> None:
+    # The two ends of this arc are as far to the left, but for rounding, which put the lower
+    # one first: places a millionth of a pixel apart are the same place.
+    angles = [math.radians(25 + 10 * step) for step in range(32)]
+    outer = [(8.2 * math.cos(a), 8.2 * math.sin(a)) for a in angles]
+    inner = [(7.8 * math.cos(a), 7.8 * math.sin(a)) for a in reversed(angles)]
+    line = midline((*outer, *inner), 1)
+    assert line is not None
+    assert line[0][1] < 0 < line[-1][1]
 
 
 @pytest.mark.parametrize("scale", [1, 4])
