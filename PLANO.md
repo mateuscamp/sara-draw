@@ -184,6 +184,8 @@ dois lados, nunca contra o raster cru.
 - `docs/adr/0005-trilhos-python.md` · Aceito
 - `docs/adr/0006-hypothesis.md` · Aceito
 - `docs/adr/0007-contrato-de-mudanca.md` · Aceito
+- `docs/adr/0008-stray-cells-conta-o-custo-da-ordem.md` · Aceita
+- `docs/adr/0009-canvas-sobre-canvas.md` · Proposta
 
 ## Inspirações (pesquisa de 31/10)
 
