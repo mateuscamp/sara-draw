@@ -591,7 +591,9 @@ em `swappable`) e a correção dos números abaixo. Ficam:
   `nonzero` abre um furo, e o zero é a forma chata que já tem teste. Resolvido em 07/12: `near`
   negativo é `SettingError`, e o `palette` não lista nada antes do erro;
 - resolvido em 07/12: `ai-draw watch` de uma cena que não é arquivo sai com 2 e diz o caminho, e
-  `ai-draw --version` diz a versão instalada. Teste de uso refeito em 07/12 num ambiente limpo
+  `ai-draw --version` diz a versão instalada (rodando do código-fonte sem instalar, diz
+  `ai-draw (not installed)`; antes da correção da revisão de 07/12, todo comando caía ali em
+  `PackageNotFoundError`). Teste de uso refeito em 07/12 num ambiente limpo
   (instalado da árvore, sem rede): uma cena nova com `overlay`, `render`, `lint --scale` bom e
   ruim, `palette`, `watch --once` e `watch` de arquivo ausente, e `Canvas(10**7, 10**7)`, com as
   saídas e os códigos esperados.
@@ -752,7 +754,17 @@ Pendente da revisão de 04/11:
   com o mesmo desempate pelo lugar. S de dois arcos com raios e voltas livres, 40 com 7 inícios e
   os dois sentidos: de 5 para 0; na amostra de 600 por classe, só 2 arcos longos mudam. O
   gerador desta medida não é o da de antes (578 de 600 arcos e 305 de 2.000 U), que era de um
-  spike apagado: os números de antes foram refeitos com o gerador novo;
+  spike apagado: os números de antes foram refeitos com o gerador novo. A auditoria desse fix
+  (07/12), com outro gerador, corrige três frases do commit edc3c53: no `main`, 152 de 200
+  faixas retas giradas já dependiam do início (não "as outras 10 classes já davam 0"); mudam
+  71 de 1.200 preenchimentos (68 retas, 3 arcos), todos para um que o `main` já dava em algum
+  início (não "só 2 arcos longos"); e partir do vértice mais perto do meio muda 62 de 1.200 (não
+  "não mudam linha nenhuma"). O título também passava do ponto: o contorno que fecha repetindo
+  o primeiro ponto ainda mudava com o início, porque o ponto repetido puxava o meio. Resolvido
+  na revisão de 07/12: as pontas são buscadas sem ponto repetido (contorno fechado no primeiro
+  ponto, 200 formas por classe com 7 inícios e os dois sentidos: de 2 arcos longos e 1 S livre
+  que mudavam para 0, as outras 9 classes em 0 antes e depois); a regra do vértice mais
+  externo, o sentido da linha e o arredondamento das distâncias ganharam teste;
 - custo: forma fina muito maior que o canvas (4 s), 1.600 contornos finos diagonais (2,7 s); a
   estrela de 4.000 vértices caiu de 3,7 s para 0,7 s em 06/12 (o teste do vão para no primeiro
   vértice longe), mas uma faixa fina de 4.000 vértices ainda leva 2 s, porque o vão de uma forma
