@@ -561,9 +561,10 @@ em `swappable`) e a correção dos números abaixo. Ficam:
 - decisão do Mateus: a versão é `0.0.0` e não há tag, então não dá para fixar uma versão na
   instalação; o pacote e o comando são `ai-draw` e o repositório é `sara-draw`; o repositório
   está sem descrição no GitHub;
-- o `lint` de um PNG ampliado conta cada pixel da arte como um bloco (o anel do README a 8x:
-  espessura de 9.216, contra 0 no tamanho desenhado com `--width 2`). O README agora avisa; ler a
-  figura reduzida (`--scale N`) seria `feat:`;
+- resolvido em 07/12: o `lint` de um PNG ampliado contava cada pixel da arte como um bloco (o
+  anel do README a 8x: espessura de 9.216). `--scale N` lê um pixel por bloco, por
+  `Canvas.reduced`, que recusa a figura que não é uma ampliação (bloco de duas cores, tamanho
+  que não é múltiplo) em vez de amostrar;
 - resolvido em 06/12 (decisão do Mateus: não contar): o `lint` contava L sem olhar a largura, e o
   traço limpo de 2 px ou mais reprovava. O anel do README dava 48 L no tamanho desenhado, com
   `--width 2`; anéis de raio 8, 12 e 20 davam 32, 48 e 68 com 2 px e 32, 48 e 88 com 3 e 4 px, e
@@ -579,15 +580,21 @@ em `swappable`) e a correção dos números abaixo. Ficam:
   contador de degrau de borda para traço largo seria `feat:` em `pixel/defects.py`, com bancada;
 - preexistente (revisão de 06/12): linha de 2 px conferida sem `--width` dá 48 L e 144 de
   espessura, e nada diz que a largura declarada está errada;
-- tamanho inteiro absurdo sai da família: `Canvas(2**40, 2**40)` e `Canvas(1e300, 1)` levantam o
-  `ValueError` puro do numpy, e `enlarged(1e300)` um `OverflowError` (auditoria, P1);
-- não há como desenhar um canvas sobre outro (a cena que junta um mapa de caracteres e uma forma
-  com contorno precisa de `canvas.pixels` e numpy): seria `feat:` em `grid/`;
+- resolvido em 07/12: tamanho grande demais para a memória (`Canvas(2**40, 2**40)`,
+  `Canvas(1e300, 1)`, `Canvas(10**7, 10**7)`) é `CanvasError`, e fator grande demais em
+  `enlarged` é `SettingError`, com o erro do numpy encadeado (auditoria, P1);
+- canvas sobre canvas: `Canvas.overlay`, por source-over (07/12). O ADR-0009 está proposto e
+  espera o aceite do Mateus; recusado, o `feat:` sai antes do push;
 - tipo errado (texto no lugar de número, `None` no lugar de cor, `paint(1.5, 1)`) ainda levanta
-  `TypeError` ou `IndexError`: o verificador de tipos pega antes; `near` negativo é aceito e não
-  acha par nenhum; `ellipse` e `rect` aceitam raio e lado zero ou negativo;
-- `ai-draw watch` de um arquivo que não existe diz o erro uma vez ("kept the last good picture",
-  sem ter havido figura) e fica esperando o arquivo aparecer; não há `ai-draw --version`.
+  `TypeError` ou `IndexError`: o verificador de tipos pega antes. `ellipse` e `rect` aceitam raio
+  e lado zero ou negativo de propósito: o negativo inverte o sentido do contorno, que é como o
+  `nonzero` abre um furo, e o zero é a forma chata que já tem teste. Resolvido em 07/12: `near`
+  negativo é `SettingError`, e o `palette` não lista nada antes do erro;
+- resolvido em 07/12: `ai-draw watch` de uma cena que não é arquivo sai com 2 e diz o caminho, e
+  `ai-draw --version` diz a versão instalada. Teste de uso refeito em 07/12 num ambiente limpo
+  (instalado da árvore, sem rede): uma cena nova com `overlay`, `render`, `lint --scale` bom e
+  ruim, `palette`, `watch --once` e `watch` de arquivo ausente, e `Canvas(10**7, 10**7)`, com as
+  saídas e os códigos esperados.
 
 Pendente da ordenação por inflexão (06/11):
 - o `_soften` tira a linha mais de 1 px do lugar em 42 de 400 curvas em S, até 1,73, igual sem
@@ -740,7 +747,10 @@ Pendente da revisão de 04/11:
   inícios de contorno e os dois sentidos, nenhuma muda o preenchimento; a auditoria do delta, com
   outro gerador, achou faixas em S que ainda mudam com o início (3 de 20, as mesmas de antes do
   desempate; 4 de 20 no `main`; uma delas com 3 preenchimentos em 140 combinações de início e
-  sentido), e isso fica aberto. O
+  sentido). Resolvido em 07/12: as pontas da forma que dobra pouco eram o vértice mais longe do
+  primeiro e o mais longe desse; a busca agora parte do vértice mais longe do meio do contorno,
+  com o mesmo desempate pelo lugar. S de dois arcos com raios e voltas livres, 40 com 7 inícios e
+  os dois sentidos: de 5 para 0; na amostra de 600 por classe, só 2 arcos longos mudam. O
   gerador desta medida não é o da de antes (578 de 600 arcos e 305 de 2.000 U), que era de um
   spike apagado: os números de antes foram refeitos com o gerador novo;
 - custo: forma fina muito maior que o canvas (4 s), 1.600 contornos finos diagonais (2,7 s); a

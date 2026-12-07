@@ -77,6 +77,8 @@ ai-draw render examples/pixel/coin.py --scale 10
 ai-draw watch examples/pixel/potion.py --scale 10
 ai-draw palette examples/pixel/coin.py --near 10
 ai-draw lint sprite.png --line '#26202e'
+ai-draw lint sprite_x8.png --scale 8
+ai-draw --version
 ```
 
 The scenes in `examples/` come with the repository, not with the installed package: clone it
@@ -86,7 +88,8 @@ to run them, or point the commands at a scene of your own.
 with `--no-viewer` it only rewrites the PNG. `lint` counts pixel-art defects in any PNG, drawn
 by hand, by an AI or by ai-draw, and exits with 1 when it finds one, so it can guard a build.
 It reads one pixel of the file as one pixel of the art: a picture enlarged 8 times reads as
-lines 8 pixels thick, so lint the picture at its drawn size, before `--scale`.
+lines 8 pixels thick, so lint it with `--scale 8`, which reads each 8x8 block as one pixel and
+refuses a picture that is not such an enlargement.
 
 ## What is in it
 
@@ -100,8 +103,9 @@ lines 8 pixels thick, so lint the picture at its drawn size, before `--scale`.
   defect detectors.
 - **smooth**: exact area coverage (the method of font-rs), and strokes with round caps and
   joins. Within 1/255 of FreeType drawing the same path 32 times larger, averaged back.
-- **grid**: the canvas, sprites from character maps, the computed outline, closed palettes
-  in families with quantization, diff and recolor.
+- **grid**: the canvas, sprites from character maps, one picture over another
+  (`Canvas.overlay`), the computed outline, closed palettes in families with quantization, diff
+  and recolor.
 - **examples**: [`examples/pixel`](examples/pixel) (each with its closed palette, which a test
   enforces) and [`examples/smooth`](examples/smooth).
 
