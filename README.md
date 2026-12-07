@@ -142,9 +142,9 @@ lines 8 pixels thick, so lint the picture at its drawn size, before `--scale`.
   can still step with an L corner, and it can stop short of an end of the band, leaving the
   pixel under the middle of that end empty. Of 600 bands along an arc of more than 180 degrees,
   their outlines cut every 0.8 px, 35 came out with one L corner and 1 with two, and 270 of the
-  1,200 ends missed that pixel; cut every 0.2 px, 36 and 1, and 270 ends. Of 600 along a shorter
-  arc, 63 and 4, and 276 ends; cut every 0.2 px, 88 and 7, and 243 ends. None had a stretch two
-  pixels thick. At a square corner the width is the diagonal, so a U with square corners in a
+  1,200 ends missed that pixel; cut every 0.2 px, the same counts. Of 600 along a shorter arc, 62
+  and 2, and 276 ends; cut every 0.2 px, 88 and 7, and 243 ends. None had a stretch two pixels
+  thick. At a square corner the width is the diagonal, so a U with square corners in a
   band of about 0.7 px or more is not thin all along and is sampled at pixel centers: of 600
   such U shapes with bands from 0.2 to 0.9 px, 23 doubled a stretch and 1 filled as nothing,
   all among the 168 with a band that wide. Stroke the middle of such a shape with

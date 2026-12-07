@@ -700,24 +700,42 @@ Pendente da revisão de 04/11:
   vértice a menos de 1 px de uma ponta reta empatava, e a ponta caía num lado, até 1 px antes do
   fim (em 200 arcos longos cortados a cada 0,2 px, 189 de 400 pontas sem o pixel do fim; com a
   correção, 96). Agora a virada pesa menos quanto mais longe do vértice, até zero a 1 px, e
-  viradas iguais dentro de 1e-9 rad são empate, que fica com o primeiro vértice: sem isso o
-  arredondamento escolhia, e a mesma forma movida por pixels inteiros saía com a linha a partir
-  de outro canto. Medido em 07/12 numa amostra só (semente 612, 600 formas por classe, faixas de
+  viradas iguais dentro de 1e-9 rad são empate: sem isso o arredondamento escolhia, e a mesma
+  forma movida por pixels inteiros saía com a linha a partir de outro canto. A auditoria de 07/12
+  achou o empate dado ao primeiro índice: os cantos de duas pontas rombas entre lados retos viram
+  igual, e a linha saía entre outros cantos conforme o vértice em que o contorno começa e o
+  sentido dele (num U de fundo redondo com 145 vértices, 4 preenchimentos em 290 combinações; no
+  `main` de antes, 1). O empate agora fica com o vértice mais longe do meio do contorno, que numa
+  ponta romba é o canto de fora, e depois com o mais à esquerda e o mais acima, com distância e
+  lugar comparados em 6 casas: o mesmo U dá 1 preenchimento nas 290, e o U que é a própria imagem
+  no espelho fica com a linha simétrica. No caminho apareceu o ponto repetido: onde os dois lados
+  têm vértice na mesma fração do comprimento, o arredondamento separava as frações ou não, e a
+  linha saía com dois pontos a 7e-15 px ou com um, conforme o lugar da forma; frações a menos de
+  1e-9 agora são uma. Medido em 07/12 numa amostra só (semente 612, 600 formas por classe, faixas de
   0,2 a 0,9 px, canvas de 64), contra o `main` de antes, com o contorno cortado a cada 0,8 px e,
-  entre parênteses, a cada 0,2 px: arcos de 180° a 350° com L de 583 para 36 (564 para 37), no
+  entre parênteses, a cada 0,2 px: arcos de 180° a 350° com L de 583 para 36 (564 para 36), no
   máximo 2 L (antes até 56), com trecho dobrado (bloco de 2×2) de 454 para 0 (418 para 0) e
-  pontas sem o pixel do fim de 823 para 270 em 1.200 (821 para 270); S de 594 para 25 com L
-  (588 para 26) e de 507 para 0 dobrados (486 para 0); espiral de mais de uma volta de 600 para
+  pontas sem o pixel do fim de 823 para 270 em 1.200 (821 para 270); S de 594 para 24 com L
+  (588 para 24) e de 507 para 0 dobrados (486 para 0); espiral de mais de uma volta de 600 para
   49 com L (597 para 49), de 512 para 0 dobrados (496 para 0) e pontas de 825 para 115 (827 para
   262); U de cantos retos (lados de 8 a 40 px, sem corte) vazio de 82 para 1 e dobrado de 68
-  para 23. Arcos de 30° a 180°, elipses e retângulos finos, triângulos e polígonos sorteados:
-  pixel a pixel iguais; nos arcos curtos, que seguem a regra antiga, 67 com L e 276 pontas sem o
-  pixel do fim em 1.200 (95 e 243). Fica: a ponta sem pixel em cerca de um quinto das pontas,
+  para 23. Elipses e retângulos finos, triângulos e polígonos sorteados: pixel a pixel
+  iguais. Arcos de 30° a 180°, que seguem a regra antiga das pontas: 5 de 600 mudam no corte de
+  0,8 px, pelo ponto repetido, com L de 67 para 64 (no de 0,2 px nenhum muda, 95 com L), e as
+  pontas sem o pixel do fim ficam em 276 de 1.200 (243). O desempate pelo lugar não muda um pixel
+  desta amostra, cujo gerador começa todo contorno no canto de fora. Fica: a ponta sem pixel em cerca de um quinto das pontas,
   igual à dos arcos curtos; o U com faixa de 0,7 px ou mais (168 dos 600), cuja diagonal no canto
   passa de 1 px, segue amostrado, e é dele todo vazio e todo dobrado que sobrou; a fenda fina
   dobrada dentro de uma forma grossa segue amostrada, porque `_has_both_walls` lê a direção da
   fenda pela corda entre as pontas da linha; e dobra com raio abaixo de cerca de 0,7 px vira
-  tanto quanto uma ponta dentro de 1 px. Os dois primeiros estão nos "Limits" do README. O
+  tanto quanto uma ponta dentro de 1 px. Os dois primeiros estão nos "Limits" do README. Da
+  auditoria de 07/12 ficam abertos, sem correção: a linha do meio de uma espiral de 6,6 voltas ou
+  mais com faixa de 0,68 px ou mais sai até 1,2 px fora da faixa (9 de 40), porque `_middles`
+  casa os lados pela fração do comprimento; o `thin` a recusa e o preenchimento fica o do `main`,
+  mas o "however far it bends" do README não vale ali; numa curva com cauda reta longa, pixels a
+  mais de 2 px da faixa em 4 de 120 (nenhum no `main`), pelo `pixel/line`, com as formas com L
+  de 118 para 6. Depois do desempate pelo lugar, em 40 formas de cada classe desta amostra, com 7
+  inícios de contorno e os dois sentidos, nenhuma muda o preenchimento. O
   gerador desta medida não é o da de antes (578 de 600 arcos e 305 de 2.000 U), que era de um
   spike apagado: os números de antes foram refeitos com o gerador novo;
 - custo: forma fina muito maior que o canvas (4 s), 1.600 contornos finos diagonais (2,7 s); a
