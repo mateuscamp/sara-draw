@@ -1,9 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """RGBA pixel grid with the origin at the top-left corner.
 
-Every write OVERWRITES the pixel, transparent ones included: that is how a hollow frame
-opens its middle. Blending colors is not this grid's job; the pixel output has no
-antialiasing on purpose (ADR-0001).
+Every write of one color OVERWRITES the pixel, transparent ones included: that is how a
+hollow frame opens its middle. A whole picture goes on top by ``overlay``, which keeps what
+is under its transparent pixels (ADR-0009); the pixel output has no antialiasing on purpose
+(ADR-0001), so on pixel art that is a copy of the opaque pixels.
 
     >>> canvas = Canvas(70, 98)
     >>> canvas.rect(0, 0, 70, 98, (32, 26, 46, 255))
@@ -18,7 +19,7 @@ from typing import TYPE_CHECKING, cast
 import numpy as np
 
 from ai_draw.errors import CanvasError, ColorError, SettingError
-from ai_draw.grid.arrays import every_nth, first_uneven_block
+from ai_draw.grid.arrays import every_nth, first_uneven_block, over
 
 if TYPE_CHECKING:
     from numpy.typing import NDArray
@@ -135,6 +136,24 @@ class Canvas:
         """Rectangle of ``width`` by ``height`` with its top-left corner at (x, y)."""
         for row in range(y, y + height):
             self.span(x, row, width, color)
+
+    def overlay(self, picture: Canvas, x: int, y: int) -> None:
+        """Draw ``picture`` with its top-left corner at (x, y), clipped to this canvas.
+
+        Source-over on straight alpha (ADR-0009): a transparent pixel of ``picture`` leaves
+        what is under it, an opaque one replaces it, and a half-transparent one mixes as the
+        smooth output does. Unlike ``paint``, ``span`` and ``rect``, which overwrite, this is
+        what puts a sprite on a background without erasing a box around it.
+
+        >>> ground = Canvas(4, 4)
+        >>> ground.overlay(Canvas(2, 2), 3, 3)
+        """
+        left, top = max(0, x), max(0, y)
+        right, bottom = min(self.width, x + picture.width), min(self.height, y + picture.height)
+        if left >= right or top >= bottom:
+            return
+        source = picture.pixels[top - y : bottom - y, left - x : right - x]
+        over(self.pixels[top:bottom, left:right], source)
 
     def enlarged(self, factor: int) -> Canvas:
         """Copy with every pixel repeated ``factor`` times on each axis (nearest neighbor)."""

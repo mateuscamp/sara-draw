@@ -71,6 +71,24 @@ def color_counts(pixels: NDArray[np.uint8]) -> dict[tuple[int, int, int, int], i
     }
 
 
+def over(ground: NDArray[np.uint8], top: NDArray[np.uint8]) -> None:
+    """Paint ``top`` over ``ground`` in place, both the same shape: source-over, straight alpha.
+
+    The same arithmetic and rounding as ``blend``, with each pixel's own color and alpha in
+    place of one color times a coverage (ADR-0009). Alpha 0 leaves the ground as it was.
+    """
+    weight = top[:, :, 3].astype(np.float64) / 255
+    under = ground.astype(np.float64) / 255
+    under_alpha = under[:, :, 3]
+    alpha = weight + under_alpha * (1 - weight)
+    paint = top[:, :, :3].astype(np.float64) / 255
+    mixed = paint * weight[:, :, None] + under[:, :, :3] * (under_alpha * (1 - weight))[:, :, None]
+    rgb = mixed / np.where(alpha > 0, alpha, 1)[:, :, None]
+    result = np.floor(np.concatenate([rgb, alpha[:, :, None]], axis=2) * 255 + 0.5)
+    touched = weight > 0
+    ground[touched] = result[touched].astype(np.uint8)
+
+
 def first_uneven_block(pixels: NDArray[np.uint8], factor: int) -> tuple[int, int] | None:
     """The (x, y), in blocks, of the first ``factor`` x ``factor`` block of two colors, or None.
 

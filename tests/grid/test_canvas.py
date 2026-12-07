@@ -9,6 +9,7 @@ from ai_draw.grid.canvas import CLEAR, Canvas, Color
 from ai_draw.grid.rows import from_rows, to_rows
 
 RED: Color = (255, 0, 0, 255)
+BLUE: Color = (0, 0, 255, 255)
 LEGEND = {"#": RED}
 
 
@@ -92,6 +93,60 @@ def test_rect_paints_width_by_height() -> None:
     canvas = Canvas(4, 3)
     canvas.rect(1, 1, 2, 2, RED)
     assert to_rows(canvas, LEGEND) == ["....", ".##.", ".##."]
+
+
+def test_overlay_keeps_the_ground_under_transparent_pixels() -> None:
+    ground = from_rows(["oooo", "oooo", "oooo"], {"o": BLUE})
+    sprite = from_rows(["#.", ".#"], LEGEND)
+    ground.overlay(sprite, 1, 1)
+    assert to_rows(ground, {"#": RED, "o": BLUE}) == ["oooo", "o#oo", "oo#o"]
+
+
+def test_overlay_is_clipped_to_the_canvas() -> None:
+    ground = Canvas(3, 2)
+    ground.overlay(from_rows(["##", "##"], LEGEND), -1, 1)
+    assert to_rows(ground, LEGEND) == ["...", "#.."]
+
+
+@pytest.mark.parametrize(
+    ("x", "y", "expected"),
+    [
+        (-1, -1, ["##.", "...", "..."]),
+        (2, 1, ["...", "..#", "..."]),
+        (-10, 0, ["...", "...", "..."]),
+        (0, 5, ["...", "...", "..."]),
+    ],
+)
+def test_overlay_is_clipped_on_every_side(x: int, y: int, expected: list[str]) -> None:
+    ground = Canvas(3, 3)
+    ground.overlay(from_rows(["#.#", ".##", "#.."], LEGEND), x, y)
+    assert to_rows(ground, LEGEND) == expected
+
+
+def test_overlay_leaves_a_transparent_ground_pixel_as_it_was() -> None:
+    ground = Canvas(1, 1)
+    ground.pixels[0, 0] = (9, 9, 9, 0)
+    ground.overlay(Canvas(1, 1), 0, 0)
+    assert ground.color_at(0, 0) == (9, 9, 9, 0)
+
+
+@pytest.mark.parametrize(
+    ("under", "over", "expected"),
+    [
+        ((0, 0, 0, 255), (255, 255, 255, 128), (128, 128, 128, 255)),
+        ((0, 0, 0, 0), (255, 0, 0, 128), (255, 0, 0, 128)),
+        ((0, 0, 255, 128), (255, 0, 0, 128), (170, 0, 85, 192)),
+    ],
+)
+def test_overlay_mixes_a_half_transparent_pixel_source_over(
+    under: Color, over: Color, expected: Color
+) -> None:
+    ground = Canvas(1, 1)
+    ground.paint(0, 0, under)
+    picture = Canvas(1, 1)
+    picture.paint(0, 0, over)
+    ground.overlay(picture, 0, 0)
+    assert ground.color_at(0, 0) == expected
 
 
 def test_enlarged_repeats_each_pixel() -> None:
