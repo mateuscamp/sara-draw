@@ -137,6 +137,16 @@ def test_a_thin_band_closed_by_its_first_point_has_one_middle_line_wherever_it_s
     assert {midline(contour, 1) for contour in closed} == {midline(ARC_BAND, 1)}
 
 
+@pytest.mark.parametrize("twice", [2, 3, 4])
+def test_a_thin_band_with_a_vertex_given_twice_in_a_row_has_the_same_middle_line(
+    twice: int,
+) -> None:
+    # A vertex repeated in a row counts once in the search for the ends too, not only where the
+    # outline turns back: counted twice, it moved the middle of the outline (audit, 07/12).
+    contour = [*ARC_BAND[: twice + 1], ARC_BAND[twice], *ARC_BAND[twice + 1 :]]
+    assert midline(contour, 1) == midline(ARC_BAND, 1)
+
+
 def test_a_thin_arc_past_a_half_turn_has_a_middle_line_along_it() -> None:
     # Regression (06/12): the same reading, on a band of 270 degrees around the origin.
     angles = [math.radians(270 * step / 48) for step in range(49)]
