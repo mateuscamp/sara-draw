@@ -1,6 +1,6 @@
 # 0009 — Um canvas se desenha sobre outro por source-over
 
-**Status:** Proposta (07/12), à espera do aceite do Mateus
+**Status:** Aceita (08/12, decisão do Mateus)
 **Data:** 2026-12-07
 **Driver ★:** fidelidade às regras da pixel art
 

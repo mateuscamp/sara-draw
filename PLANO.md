@@ -185,7 +185,7 @@ dois lados, nunca contra o raster cru.
 - `docs/adr/0006-hypothesis.md` · Aceito
 - `docs/adr/0007-contrato-de-mudanca.md` · Aceito
 - `docs/adr/0008-stray-cells-conta-o-custo-da-ordem.md` · Aceita
-- `docs/adr/0009-canvas-sobre-canvas.md` · Proposta
+- `docs/adr/0009-canvas-sobre-canvas.md` · Aceita
 
 ## Inspirações (pesquisa de 31/10)
 
@@ -583,8 +583,8 @@ em `swappable`) e a correção dos números abaixo. Ficam:
 - resolvido em 07/12: tamanho grande demais para a memória (`Canvas(2**40, 2**40)`,
   `Canvas(1e300, 1)`, `Canvas(10**7, 10**7)`) é `CanvasError`, e fator grande demais em
   `enlarged` é `SettingError`, com o erro do numpy encadeado (auditoria, P1);
-- canvas sobre canvas: `Canvas.overlay`, por source-over (07/12). O ADR-0009 está proposto e
-  espera o aceite do Mateus; recusado, o `feat:` sai antes do push;
+- canvas sobre canvas: `Canvas.overlay`, por source-over (07/12). O ADR-0009 foi aceito pelo
+  Mateus em 08/12;
 - tipo errado (texto no lugar de número, `None` no lugar de cor, `paint(1.5, 1)`) ainda levanta
   `TypeError` ou `IndexError`: o verificador de tipos pega antes. `ellipse` e `rect` aceitam raio
   e lado zero ou negativo de propósito: o negativo inverte o sentido do contorno, que é como o
