@@ -91,6 +91,7 @@ src/ai_draw/
     stroke.py        traço de N px por carimbo de pincel ao longo da linha de 1 px
     snap.py          prender vértices na grade
     cleanup.py       pixel solto, reconectar pontas, preservar parte fina
+    across.py        o traço lido de través: corridas por linha e coluna, e as cadeias
     defects.py       os detectores: medem, nunca mudam pixel
   smooth/      saída (b): cobertura fracionária
     coverage.py      área exata por célula, nonzero/evenodd
@@ -186,6 +187,7 @@ dois lados, nunca contra o raster cru.
 - `docs/adr/0007-contrato-de-mudanca.md` · Aceito
 - `docs/adr/0008-stray-cells-conta-o-custo-da-ordem.md` · Aceita
 - `docs/adr/0009-canvas-sobre-canvas.md` · Aceita
+- `docs/adr/0010-saliencia-de-borda-no-traco-largo.md` · Aceita
 
 ## Inspirações (pesquisa de 31/10)
 
