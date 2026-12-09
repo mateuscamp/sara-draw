@@ -1,7 +1,7 @@
 # 0010 — A saliência de borda do traço largo é um inchaço que volta
 
 **Status:** Aceita (09/12, decisão do Mateus). Revisada depois do aceite, em 09/12, no commit
-`7c1c077` (seção "Correção de 09/12"); o texto revisado foi aceito pelo Mateus no mesmo dia.
+`23f8c92` (seção "Correção de 09/12"); o texto revisado foi aceito pelo Mateus no mesmo dia.
 **Data:** 2026-12-09
 **Driver ★:** fidelidade às regras da pixel art
 
@@ -101,7 +101,7 @@ saliência: 1   adiantado: 1   limpo: 0       toco de 2 px: 0
 a própria largura: ou as duas bordas andam juntas, ou a largura muda e fica. O que o detector
 conta é sempre tinta que pode sair sem o traço perder largura. A versão aceita deixava a regra
 do `AGENTS.md` ("todo detector é 0 em pixel art limpa, menos o `stray_cells`") sem exceção nova.
-Depois da Correção de 09/12 ela tem uma: o commit `660a786` acrescentou ali que o `edge_bumps`
+Depois da Correção de 09/12 ela tem uma: o commit `e2b1a29` acrescentou ali que o `edge_bumps`
 lê a tinta, e que a união de dois trechos próximos e a marca de 1 px no lado de uma haste
 contam mesmo em arte limpa.
 
@@ -199,16 +199,16 @@ Fica para o Mateus: o caso novo da bancada. As três saídas são nenhum caso no
 de 0 e registra a união dos dois trechos.
 
 Decidido pelo Mateus em 09/12: o texto corrigido fica aceito, e o caso novo é o de traços largos
-limpos que mede 0 (`ring_and_slanted_lines_3px`, commit `907b86b`).
+limpos que mede 0 (`ring_and_slanted_lines_3px`, commit `d1d8a37`).
 
 ## Depois da revisão e da auditoria de 09/12
 
 O que a revisão e a auditoria do detector acrescentaram, sem mudar a regra:
 
-- `edge_bumps` recusa largura que não seja inteiro de 2 em diante (commit `13336c2`). Com 1 ele
+- `edge_bumps` recusa largura que não seja inteiro de 2 em diante (commit `d1c7aa9`). Com 1 ele
   devolvia 0 para qualquer desenho, o que se lia como linha limpa. O `lint` segue aceitando
   linha de 1 px, e só chama o detector com 2 ou mais;
 - o limite da saliência nas duas bordas ao mesmo tempo entrou nas Consequências;
 - a marca de 1 px no lado de uma haste, de 2 a N de altura, conta 1: a bandeira do "1", a
   serifa. É a regra aplicada, e o README diz isso nos limites do `lint`;
-- os testes passam a esperar contagem acima de 1 (commit `490c34f`).
+- os testes passam a esperar contagem acima de 1 (commit `ecdfc93`).
