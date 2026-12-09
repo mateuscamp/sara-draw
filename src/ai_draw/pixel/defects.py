@@ -6,6 +6,10 @@ art; that one also counts what keeping a wide circle's steps in order costs its 
 (ADR-0008). The bench (``tests/bench``) holds the score of the rasterizer and only lets it go
 down.
 
+They read the ink and not the path that drew it. Where a wide stroke passes closer to itself
+than it is wide (a thin triangle, a hairpin, a loop), the two stretches are one piece of ink,
+and ``edge_bumps`` counts where that piece swells and comes back (ADR-0010).
+
 They read a set of cells, ``(x, y)`` pairs, which ``cells_of`` takes from a canvas, and
 ``stray_cells`` also the path those cells should follow:
 
@@ -235,6 +239,9 @@ def edge_bumps(cells: Cells, width: int) -> int:
     same by rows. One line of it is a ``wobble``, and ``width + 1`` the block that
     ``thickness_defects`` counts. Not read near the diagonal, where no run lies across the
     stroke (ADR-0010). A width under 2 is refused: one pixel has no room for it.
+
+    It reads the ink: two stretches of a stroke closer than ``width`` to each other merge, and
+    a swell of their union counts like any other.
 
     >>> from ai_draw.grid.rows import from_rows
     >>> early_step = from_rows(["#######...", "##########", ".....#####"], {"#": (0, 0, 0, 255)})

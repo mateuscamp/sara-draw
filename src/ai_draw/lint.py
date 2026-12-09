@@ -9,7 +9,8 @@ Every check is a count that is 0 on clean pixel art, so ``ai-draw lint`` can fai
 
 and, given the color of a line (the outline, say) and its width, the line checks of
 ``ai_draw.pixel.defects``: wobble, thickness and extra pieces, with L corners when the line is
-one pixel wide and edge bumps when it is wider.
+one pixel wide and edge bumps when it is wider. Those read the ink of the line color: where the
+line passes closer to itself than it is wide, the two stretches count as one piece.
 
     >>> from ai_draw.grid.rows import from_rows
     >>> legend = {"k": (30, 20, 40, 255), "s": (230, 180, 140, 255)}
