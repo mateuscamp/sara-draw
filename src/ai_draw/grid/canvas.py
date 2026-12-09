@@ -14,6 +14,7 @@ is under its transparent pixels (ADR-0009); the pixel output has no antialiasing
 
 from __future__ import annotations
 
+import numbers
 from typing import TYPE_CHECKING, cast
 
 import numpy as np
@@ -64,6 +65,24 @@ def check_pixel_color(color: Color) -> Color:
 def _is_whole(number: float) -> bool:
     """Whether ``number`` has no fraction: 16 and 16.0 do not, 2.5 and NaN do."""
     return float(number).is_integer()
+
+
+def _whole_position(x: int, y: int) -> tuple[int, int]:
+    """(x, y) as integers: 2.0 is 2, and 2.5, NaN or "1" are refused.
+
+    An integer never goes through ``float``, which overflows past 1e308; a string, which
+    ``float`` would read, is not a number.
+
+    >>> _whole_position(2, 1.0)
+    (2, 1)
+    """
+    for value in (x, y):
+        if isinstance(value, numbers.Integral):
+            continue
+        if not (isinstance(value, numbers.Real) and _is_whole(value)):
+            message = f"position=({x!r}, {y!r}), expected integers"
+            raise SettingError(message)
+    return int(x), int(y)
 
 
 class Canvas:
@@ -149,10 +168,7 @@ class Canvas:
         >>> ground.overlay(Canvas(2, 2), 3, 3)
         """
         # Pixel art has no half-pixel place to put a picture; numpy would fail on the slice.
-        if not (_is_whole(x) and _is_whole(y)):
-            message = f"position=({x!r}, {y!r}), expected integers"
-            raise SettingError(message)
-        x, y = int(x), int(y)
+        x, y = _whole_position(x, y)
         left, top = max(0, x), max(0, y)
         right, bottom = min(self.width, x + picture.width), min(self.height, y + picture.height)
         if left >= right or top >= bottom:

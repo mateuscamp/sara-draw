@@ -135,6 +135,25 @@ def test_overlay_takes_a_whole_float_as_its_integer() -> None:
     assert to_rows(ground, LEGEND) == ["...", "..#"]
 
 
+@pytest.mark.parametrize(("x", "y"), [("1", 0), (0, None), ("abc", 0)])
+def test_overlay_refuses_a_position_that_is_not_a_number(x: object, y: object) -> None:
+    with pytest.raises(SettingError, match=r"position=.*expected integers"):
+        Canvas(3, 3).overlay(from_rows(["#"], LEGEND), x, y)  # pyright: ignore[reportArgumentType]  # motivo: an untyped caller passes anything
+
+
+@pytest.mark.parametrize("x", [10**400, -(10**400)], ids=["far_right", "far_left"])
+def test_overlay_clips_a_picture_a_huge_integer_away(x: int) -> None:
+    ground = Canvas(3, 1)
+    ground.overlay(from_rows(["#"], LEGEND), x, 0)
+    assert to_rows(ground, LEGEND) == ["..."]
+
+
+def test_overlay_takes_a_numpy_integer_as_a_position() -> None:
+    ground = Canvas(3, 1)
+    ground.overlay(from_rows(["#"], LEGEND), np.int64(1), np.int64(0))  # pyright: ignore[reportArgumentType]  # motivo: a position read from an array
+    assert to_rows(ground, LEGEND) == [".#."]
+
+
 def test_overlay_leaves_a_transparent_ground_pixel_as_it_was() -> None:
     ground = Canvas(1, 1)
     ground.pixels[0, 0] = (9, 9, 9, 0)
