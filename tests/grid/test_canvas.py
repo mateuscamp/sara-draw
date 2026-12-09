@@ -123,6 +123,18 @@ def test_overlay_is_clipped_on_every_side(x: int, y: int, expected: list[str]) -
     assert to_rows(ground, LEGEND) == expected
 
 
+@pytest.mark.parametrize(("x", "y"), [(2.5, 0), (0, 0.5), (math.nan, 0), (0, math.inf)])
+def test_overlay_refuses_a_position_that_is_not_whole(x: float, y: float) -> None:
+    with pytest.raises(SettingError, match=r"position=.*expected integers"):
+        Canvas(3, 3).overlay(from_rows(["#"], LEGEND), x, y)  # pyright: ignore[reportArgumentType]  # motivo: an untyped caller passes a float
+
+
+def test_overlay_takes_a_whole_float_as_its_integer() -> None:
+    ground = Canvas(3, 2)
+    ground.overlay(from_rows(["#"], LEGEND), 2.0, 1.0)  # pyright: ignore[reportArgumentType]  # motivo: 2.0 from a division in an untyped caller
+    assert to_rows(ground, LEGEND) == ["...", "..#"]
+
+
 def test_overlay_leaves_a_transparent_ground_pixel_as_it_was() -> None:
     ground = Canvas(1, 1)
     ground.pixels[0, 0] = (9, 9, 9, 0)

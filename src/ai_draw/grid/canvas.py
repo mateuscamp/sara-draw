@@ -148,6 +148,11 @@ class Canvas:
         >>> ground = Canvas(4, 4)
         >>> ground.overlay(Canvas(2, 2), 3, 3)
         """
+        # Pixel art has no half-pixel place to put a picture; numpy would fail on the slice.
+        if not (_is_whole(x) and _is_whole(y)):
+            message = f"position=({x!r}, {y!r}), expected integers"
+            raise SettingError(message)
+        x, y = int(x), int(y)
         left, top = max(0, x), max(0, y)
         right, bottom = min(self.width, x + picture.width), min(self.height, y + picture.height)
         if left >= right or top >= bottom:
