@@ -21,6 +21,7 @@ from ai_draw.pixel.defects import (
     asymmetric_cells,
     cells_of,
     components,
+    edge_bumps,
     l_corners,
     orphans,
     stray_cells,
@@ -218,7 +219,8 @@ def diamond_stroke() -> Score:
 
 
 def wave_stroke() -> Score:
-    return line_score(stroked((54, 32), wave(), 2), 2)
+    cells = stroked((54, 32), wave(), 2)
+    return {**line_score(cells, 2), "edge_bumps": edge_bumps(cells, 2)}
 
 
 def open_curve(path: Path, size: tuple[int, int] = (70, 70)) -> Score:

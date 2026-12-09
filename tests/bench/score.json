@@ -91,6 +91,7 @@
     "wobble": 10
   },
   "wave_stroke_2px": {
+    "edge_bumps": 0,
     "extra_components": 0,
     "orphans": 0,
     "thickness": 0,
