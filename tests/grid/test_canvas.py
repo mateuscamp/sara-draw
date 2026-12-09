@@ -172,6 +172,21 @@ def test_overlay_refuses_a_number_type_a_pixel_position_does_not_need(x: object)
         Canvas(3, 1).overlay(from_rows(["#"], LEGEND), x, 0)  # pyright: ignore[reportArgumentType]  # motivo: an untyped caller passes anything
 
 
+@pytest.mark.parametrize(
+    ("x", "y"),
+    [
+        (Fraction(10**5000, 3), 0),
+        (Fraction(1, 10**5000), 0),
+        (10**5000, "a"),
+        (0, Fraction(10**5000, 3)),
+    ],
+    ids=["huge_numerator", "huge_denominator", "huge_integer_beside_text", "huge_y"],
+)
+def test_overlay_refuses_a_position_too_long_to_print(x: object, y: object) -> None:
+    with pytest.raises(SettingError, match=r"position=.*too long to print.*expected integers"):
+        Canvas(3, 1).overlay(from_rows(["#"], LEGEND), x, y)  # pyright: ignore[reportArgumentType]  # motivo: an untyped caller passes anything
+
+
 def test_overlay_takes_a_numpy_integer_as_a_position() -> None:
     ground = Canvas(3, 1)
     ground.overlay(from_rows(["#"], LEGEND), np.int64(1), np.int64(0))  # pyright: ignore[reportArgumentType]  # motivo: a position read from an array

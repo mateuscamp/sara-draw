@@ -67,6 +67,18 @@ def _is_whole(number: float) -> bool:
     return float(number).is_integer()
 
 
+def _shown(value: object) -> str:
+    """``repr(value)``, or its type when Python refuses to print a number past 4300 digits.
+
+    >>> _shown(10**5000)
+    '<int too long to print>'
+    """
+    try:
+        return repr(value)
+    except ValueError:
+        return f"<{type(value).__name__} too long to print>"
+
+
 def _whole_position(x: int, y: int) -> tuple[int, int]:
     """(x, y) as integers: 2.0 is 2, and 2.5, NaN or "1" are refused.
 
@@ -86,7 +98,7 @@ def _whole_position(x: int, y: int) -> tuple[int, int]:
             else isinstance(value, numbers.Real) and _is_whole(value)
         )
         if not whole:
-            message = f"position=({x!r}, {y!r}), expected integers"
+            message = f"position=({_shown(x)}, {_shown(y)}), expected integers"
             raise SettingError(message)
     return int(x), int(y)
 
