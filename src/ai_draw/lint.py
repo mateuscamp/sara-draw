@@ -25,9 +25,10 @@ stem (the flag of a "1") counts 1 even in clean art.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from numbers import Integral
+from typing import TYPE_CHECKING, cast
 
-from ai_draw.errors import ColorError
+from ai_draw.errors import ColorError, SettingError
 from ai_draw.grid.palette import collect, near_pairs, to_hex
 from ai_draw.pixel.defects import (
     cells_of,
@@ -73,15 +74,25 @@ def _near(canvas: Canvas, tolerance: int) -> Finding:
     return Finding("near colors", len(pairs), detail)
 
 
+def _check_width(width: int) -> None:
+    """Refuse a line width that is not a whole number of pixels, 1 or more."""
+    given = cast("object", width)  # motivo: untyped callers pass a float or a bool
+    # True is an integer to Python and would lint as a line one pixel wide; 1.5 would reach
+    # edge_bumps, which names 2 where a line here can be 1 (audit A3).
+    if isinstance(given, bool) or not isinstance(given, Integral) or given < 1:
+        message = f"width={width!r}, expected an integer >= 1"
+        raise SettingError(message)
+
+
 def _line(canvas: Canvas, color: Color, width: int) -> list[Finding]:
+    _check_width(width)
     cells = cells_of(canvas, color)
     if not cells:
         # A typo in the line color would zero every line check and pass as clean (audit A4).
         message = f"line color {to_hex(color)} is not in the picture, expected one of its colors"
         raise ColorError(message)
     # The L corner is what doubles a one-pixel line; a clean wider stroke has them too. Its spare
-    # ink is the edge bump, which a one-pixel line has no room for (ADR-0010). A width under 1
-    # goes on to wobble, which refuses it as the width of a line.
+    # ink is the edge bump, which a one-pixel line has no room for (ADR-0010).
     edges = (
         Finding("edge bumps", edge_bumps(cells, width), "")
         if width > 1

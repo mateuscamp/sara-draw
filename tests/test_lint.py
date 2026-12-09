@@ -1,4 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
+import re
+
 import pytest
 
 from ai_draw.errors import ColorError, SettingError
@@ -86,6 +88,16 @@ def test_a_width_below_one_is_refused_as_the_width_of_a_line() -> None:
     bar = from_rows(["kkkkkk"], {"k": INK})
     with pytest.raises(SettingError, match="width=0, expected an integer >= 1"):
         _ = lint(bar, line=INK, width=0)
+
+
+@pytest.mark.parametrize("width", [1.5, 2.0, True])
+def test_a_width_that_is_not_an_integer_is_refused_as_the_width_of_a_line(width: float) -> None:
+    # Audit A3 (09/12): 1.5 and 2.0 were refused by edge_bumps, which names 2 where lint takes
+    # 1, and True went through as a line one pixel wide.
+    bar = from_rows(["kkkkkk"] * 2, {"k": INK})
+    expected = re.escape(f"width={width!r}, expected an integer >= 1")
+    with pytest.raises(SettingError, match=expected):
+        _ = lint(bar, line=INK, width=width)  # pyright: ignore[reportArgumentType]  # motivo: the bad value is the point
 
 
 def test_an_empty_canvas_is_clean() -> None:
