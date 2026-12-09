@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 import math
+from decimal import Decimal
 from fractions import Fraction
 
 import numpy as np
@@ -161,6 +162,14 @@ def test_overlay_clips_a_picture_a_huge_whole_fraction_away(x: Fraction) -> None
 def test_overlay_refuses_a_huge_fraction_that_is_not_whole() -> None:
     with pytest.raises(SettingError, match=r"position=.*expected integers"):
         Canvas(3, 1).overlay(from_rows(["#"], LEGEND), Fraction(10**400, 3), 0)  # pyright: ignore[reportArgumentType]  # motivo: an untyped caller passes a Fraction
+
+
+@pytest.mark.parametrize(
+    "x", [Decimal(1), np.True_, np.array(1)], ids=["decimal", "numpy_bool", "numpy_0d"]
+)
+def test_overlay_refuses_a_number_type_a_pixel_position_does_not_need(x: object) -> None:
+    with pytest.raises(SettingError, match=r"position=.*expected integers"):
+        Canvas(3, 1).overlay(from_rows(["#"], LEGEND), x, 0)  # pyright: ignore[reportArgumentType]  # motivo: an untyped caller passes anything
 
 
 def test_overlay_takes_a_numpy_integer_as_a_position() -> None:
