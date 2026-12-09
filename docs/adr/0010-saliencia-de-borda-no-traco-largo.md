@@ -40,13 +40,14 @@ ruim na borda, e cada uma acusa a saliência plantada numa barra, em todas as po
 - em retas inclinadas limpas (1:2, 1:3, 1:4 e 1:6, deitadas e em pé, 2 a 4 px), uma corrida de 2
   a N células plantada rente à borda passa calada hoje em todas as 1.596 posições. A definição
   proposta acusa de 57% a 91% delas por reta, de 1:3 em diante (tabela nas Consequências);
-- o traço largo da própria biblioteca tem o defeito, raro: em 800 formas sorteadas (300
-  cúbicas, 200 polígonos convexos, 200 elipses, 100 curvas fechadas; 3.200 traços), 14 traços
-  contam, 20 ao todo. Olhados um a um, são reais: num lado de polígono em pé com 3 px, a borda
-  direita dá o degrau 2 linhas antes da esquerda, e as linhas leem 3, 4, 4, 3. Em 1.068
-  polígonos regulares e em 7.945 triângulos de vértices inteiros com a menor altura de 12 px ou
-  mais, nenhum. Sem esse filtro, 47 de 966 triângulos de vértices inteiros contam com 3 px; o
-  que foi olhado é fino, com dois lados a menos da largura um do outro.
+- em 800 formas sorteadas (300 cúbicas, 200 polígonos convexos, 200 elipses, 100 curvas
+  fechadas; 3.200 traços), 14 traços contam, 20 ao todo. Nos 20 o contorno passa a menos da
+  largura do traço de si mesmo: triângulo fino, curva que volta em grampo ou em gancho na ponta,
+  laço que se cruza. Os traços dos dois trechos se fundem, e a largura da união vai e volta. Onde
+  o traço corre sozinho, nenhum conta (ver a Correção, no fim). Em 1.068 polígonos regulares e em
+  7.945 triângulos de vértices inteiros com a menor altura de 12 px ou mais, nenhum. Sem esse
+  filtro, 47 de 966 triângulos de vértices inteiros contam com 3 px; o que foi olhado é fino, com
+  dois lados a menos da largura um do outro.
 
 Fora do escopo, visto de passagem: o `wobble` de hoje conta em reta limpa de 2 px (720 em 197
 das 1.680), pela mesma leitura perto da diagonal. Fica como pendência no `PLANO.md`.
@@ -104,9 +105,9 @@ detector é 0 em pixel art limpa, menos o `stray_cells`") fica como está, sem e
 ocupa com largura 1. Com largura 1 a regra não tem o que contar (de 2 a 1 corridas), e a linha
 não aparece. A ajuda do `--width` e o parágrafo dos "Limits" do README mudam junto.
 
-**Na bancada.** A métrica `edge_bumps` entra em `wave_stroke_2px` (mede 0) e num caso novo de
-3 px, um polígono de vértices fracionários escolhido entre os que hoje medem acima de 0, para a
-catraca ter o que baixar. Entra com o valor que medir (ADR-0008).
+**Na bancada.** A métrica `edge_bumps` entra em `wave_stroke_2px` (mede 0). O caso novo de 3 px
+que a versão aceita previa, um polígono que hoje medisse acima de 0, espera a decisão do Mateus
+(ver a Correção, no fim).
 
 **Onde mora.** `defects.py` tem 365 linhas e o detector pede perto de 50: não cabe nas 400. Antes
 dele, um `refactor:` leva a leitura de través (`Run`, as corridas por linha, as cadeias e o
@@ -124,8 +125,8 @@ detector novo precisa para achar as células vizinhas. Todo detector público co
 
 **Ganha:** a saliência de 2 px até a largura, que hoje passa em 58 de 58, 56 de 56 e 54 de 54
 posições da barra, passa a ser acusada em todas menos as 4 das pontas. O degrau que uma borda dá
-antes da outra, que nenhum detector via, passa a contar. E a bancada ganha um número para o
-traço largo da biblioteca, que tem o defeito em 14 de 3.200 traços sorteados.
+antes da outra, que nenhum detector via, passa a contar. O traço largo da biblioteca, onde corre
+sozinho, dá 0 em tudo o que foi medido.
 
 **Perde:**
 
@@ -146,8 +147,9 @@ traço largo da biblioteca, que tem o defeito em 14 de 3.200 traços sorteados.
 - nas 4 pontas da barra a saliência segue sem ser vista, como hoje;
 - as larguras antes e depois têm de ser iguais: um inchaço entre N e N − 1 não conta aqui (o
   lado fino é da espessura);
-- o traço largo da biblioteca deixa de ser 0 em toda medida de traço largo: o caso novo da
-  bancada entra acima de 0, e o defeito fica à mostra até alguém corrigir o `stroke`.
+- onde dois trechos do contorno ficam a menos da largura um do outro, o detector conta a união
+  dos dois traços (14 de 3.200 traços sorteados). O número não separa isso da saliência num
+  traço só.
 
 **Aceito conscientemente:** o detector mede a largura, e não a ordem dos degraus de cada borda.
 A ordem completa fica para quando houver na bancada um defeito que só ela veja.
@@ -162,3 +164,25 @@ A ordem completa fica para quando houver na bancada um defeito que só ela veja.
 | o `lint` | testes em `tests/test_lint.py`: a linha aparece com largura 2 ou mais, e o anel limpo dá 0 | idem | a linha some ou aparece com largura 1 |
 
 Mudar a faixa, a condição das vizinhas ou tirar o detector do `lint` pede ADR novo.
+
+## Correção de 09/12, depois do aceite
+
+A versão aceita dizia que o traço largo da biblioteca tinha o defeito em 14 de 3.200 traços
+sorteados, dava como exemplo um lado de polígono em que "a borda direita dá o degrau 2 linhas
+antes da esquerda", e previa na bancada um caso novo de 3 px tirado desses. A leitura do exemplo
+estava errada, e isso apareceu ao escolher o caso: o polígono era um triângulo fino, com dois
+lados a menos da largura um do outro.
+
+Segundo spike (ADR-0007; pergunta escrita antes: cada inchaço contado vem de um traço só ou de
+dois trechos do contorno?), olhando de que células da linha de 1 px veio cada carimbo. Os 14
+traços e os 20 inchaços se repetiram. Nos 20 o contorno passa perto de si mesmo: lados de
+triângulo fino (convexos 68, 111 e 186), grampo ou cúspide (cúbicas 100 e 297, a curva fechada
+37), gancho de 3 células na ponta (cúbica 178) e laço que volta ao ponto de partida (cúbica 284).
+Nenhum é de um traço que corre sozinho.
+
+O Contexto, as Consequências e o parágrafo da bancada, acima, já dizem isso. A definição, a
+regra, o `lint` e a divisão do módulo não dependiam do erro.
+
+Fica para o Mateus: o caso novo da bancada. As três saídas são nenhum caso novo (só a métrica em
+`wave_stroke_2px`), um caso de traços largos limpos que mede 0, ou um grampo que hoje mede acima
+de 0 e registra a união dos dois trechos.
