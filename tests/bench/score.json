@@ -54,6 +54,13 @@
     "uneven_steps": 0,
     "wobble": 0
   },
+  "ring_and_slanted_lines_3px": {
+    "edge_bumps": 0,
+    "extra_components": 0,
+    "orphans": 0,
+    "thickness": 0,
+    "wobble": 0
+  },
   "rounded_circle_1px": {
     "abrupt_steps": 0,
     "extra_components": 0,

@@ -218,9 +218,24 @@ def diamond_stroke() -> Score:
     return {**line_score(cells, 1), "asymmetry": asymmetry, "l_corners": l_corners(cells)}
 
 
-def wave_stroke() -> Score:
-    cells = stroked((54, 32), wave(), 2)
-    return {**line_score(cells, 2), "edge_bumps": edge_bumps(cells, 2)}
+def wide_stroke(size: tuple[int, int], path: Path, width: int) -> Score:
+    """A stroke 2 pixels wide or more: the line score, and the bumps of its edges (ADR-0010)."""
+    cells = stroked(size, path, width)
+    return {**line_score(cells, width), "edge_bumps": edge_bumps(cells, width)}
+
+
+def clean_strokes_3px() -> Score:
+    """A ring and four lines near the diagonal, 3 pixels wide, with no defect to count.
+
+    Near the diagonal the width read across comes and goes with the stairs: these lines count
+    edge bumps as soon as a swell no longer needs its two flanks to run along the reading.
+    """
+    ends = ((16, 19), (19, 16), (17, 20), (20, 17))
+    lines = [
+        wide_stroke((dx + 8, dy + 8), Path().move_to(3.5, 3.5).line_to(3.5 + dx, 3.5 + dy), 3)
+        for dx, dy in ends
+    ]
+    return total([wide_stroke((28, 28), ellipse(14, 14, 10), 3), *lines])
 
 
 def open_curve(path: Path, size: tuple[int, int] = (70, 70)) -> Score:
@@ -244,7 +259,8 @@ CASES: dict[str, Callable[[], Score]] = {
         [straight_line(run, steep=steep) for run in range(1, 7) for steep in (False, True)]
     ),
     "diamond_stroke_1px": diamond_stroke,
-    "wave_stroke_2px": wave_stroke,
+    "wave_stroke_2px": lambda: wide_stroke((54, 32), wave(), 2),
+    "ring_and_slanted_lines_3px": clean_strokes_3px,
     "wave_1px": lambda: open_curve(wave()),
     "rounded_circle_1px": lambda: open_curve(rounded_circle(), (92, 92)),
     "dented_circle_1px_from_the_middle_of_a_curve": lambda: open_curve(dented_circle(15), (92, 92)),
