@@ -1,6 +1,7 @@
 # 0010 — A saliência de borda do traço largo é um inchaço que volta
 
-**Status:** Aceita (09/12, decisão do Mateus)
+**Status:** Aceita (09/12, decisão do Mateus). Revisada depois do aceite, em 09/12, no commit
+`7c1c077` (seção "Correção de 09/12"); o texto revisado foi aceito pelo Mateus no mesmo dia.
 **Data:** 2026-12-09
 **Driver ★:** fidelidade às regras da pixel art
 
@@ -105,9 +106,11 @@ detector é 0 em pixel art limpa, menos o `stray_cells`") fica como está, sem e
 ocupa com largura 1. Com largura 1 a regra não tem o que contar (de 2 a 1 corridas), e a linha
 não aparece. A ajuda do `--width` e o parágrafo dos "Limits" do README mudam junto.
 
-**Na bancada.** A métrica `edge_bumps` entra em `wave_stroke_2px` (mede 0). O caso novo de 3 px
-que a versão aceita previa, um polígono que hoje medisse acima de 0, espera a decisão do Mateus
-(ver a Correção, no fim).
+**Na bancada.** A métrica `edge_bumps` entra em `wave_stroke_2px` (mede 0) e num caso novo de
+traços limpos de 3 px, `ring_and_slanted_lines_3px` (mede 0): um anel e quatro retas perto da
+diagonal, que contam assim que o inchaço deixa de pedir as duas vizinhas ao longo. A versão
+aceita previa um polígono que medisse acima de 0; a troca é decisão do Mateus (ver a Correção,
+no fim).
 
 **Onde mora.** `defects.py` tem 365 linhas e o detector pede perto de 50: não cabe nas 400. Antes
 dele, um `refactor:` leva a leitura de través (`Run`, as corridas por linha, as cadeias e o
@@ -144,6 +147,10 @@ sozinho, dá 0 em tudo o que foi medido.
 - a saliência de 2 px de altura é lida como um ramo curto do traço. Com exatamente N de
   comprimento ela passa calada em todas as posições da barra fora das pontas (27, 26 e 25 com
   2, 3 e 4 px); com outro comprimento os detectores de hoje já a acusam;
+- a saliência nas duas bordas ao mesmo tempo, com N de comprimento, passa calada nos três
+  detectores: de través o traço fica com N + 2, que já não é lido como de través, e a cadeia se
+  parte. Vale em todas as posições da barra de 30 px, com 2 a 5 px (auditoria de 09/12). Com
+  comprimento menor que N, de 3 px em diante, a espessura acusa;
 - nas 4 pontas da barra a saliência segue sem ser vista, como hoje;
 - as larguras antes e depois têm de ser iguais: um inchaço entre N e N − 1 não conta aqui (o
   lado fino é da espessura);
@@ -186,3 +193,18 @@ regra, o `lint` e a divisão do módulo não dependiam do erro.
 Fica para o Mateus: o caso novo da bancada. As três saídas são nenhum caso novo (só a métrica em
 `wave_stroke_2px`), um caso de traços largos limpos que mede 0, ou um grampo que hoje mede acima
 de 0 e registra a união dos dois trechos.
+
+Decidido pelo Mateus em 09/12: o texto corrigido fica aceito, e o caso novo é o de traços largos
+limpos que mede 0 (`ring_and_slanted_lines_3px`, commit `907b86b`).
+
+## Depois da revisão e da auditoria de 09/12
+
+O que a revisão e a auditoria do detector acrescentaram, sem mudar a regra:
+
+- `edge_bumps` recusa largura que não seja inteiro de 2 em diante (commit `13336c2`). Com 1 ele
+  devolvia 0 para qualquer desenho, o que se lia como linha limpa. O `lint` segue aceitando
+  linha de 1 px, e só chama o detector com 2 ou mais;
+- o limite da saliência nas duas bordas ao mesmo tempo entrou nas Consequências;
+- a marca de 1 px no lado de uma haste, de 2 a N de altura, conta 1: a bandeira do "1", a
+  serifa. É a regra aplicada, e o README diz isso nos limites do `lint`;
+- os testes passam a esperar contagem acima de 1 (commit `490c34f`).

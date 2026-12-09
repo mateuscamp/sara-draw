@@ -587,20 +587,25 @@ em `swappable`) e a correção dos números abaixo. Ficam:
   trecho que corre deitado ou em pé: a saliência de 1 px e o degrau que uma borda dá antes da
   outra. Na barra de 30 px, a saliência de 2 px até a largura é acusada em todas as posições
   menos as 4 das pontas. Em 11.132 traços limpos de 2 a 5 px, 0. A leitura de través saiu de
-  `defects.py` (351 linhas) para `across.py` (96). Limites escritos no ADR e no README: perto da
-  diagonal não lê (na reta 1:2 só o degrau adiantado, em 6 a 10 de 15 posições; de 1:3 a 1:6, de
-  57% a 91% por reta), a saliência de 2 px de altura com N de comprimento é lida como ramo, e
-  a da ponta do traço não conta;
-- pendente de 09/12, decisão do Mateus: o caso novo de traço largo na bancada. Hoje a métrica
-  só entra em `wave_stroke_2px` (0). As saídas estão na Correção do ADR-0010;
-- visto em 09/12 e não corrigido: onde o contorno passa a menos da largura do traço de si mesmo
-  (triângulo fino, grampo, gancho na ponta, laço), a união dos dois trechos conta `edge_bumps`:
-  14 de 3.200 traços sorteados, 20 ao todo, nenhum em traço que corre sozinho;
+  `defects.py` (hoje 361 linhas) para `across.py` (115). Limites escritos no ADR e no README:
+  perto da diagonal não lê (na reta 1:2 só o degrau adiantado, em 6 a 10 de 15 posições; de 1:3
+  a 1:6, de 57% a 91% por reta), a saliência de 2 px de altura com N de comprimento é lida como
+  ramo, a das duas bordas ao mesmo tempo com N de comprimento passa calada, e a da ponta do
+  traço não conta. A largura tem de ser inteiro de 2 em diante: com 1 o detector devolvia 0
+  para tudo (auditoria de 09/12);
+- resolvido em 09/12, decisão do Mateus: o caso novo de traço largo na bancada é de traços
+  limpos de 3 px, `ring_and_slanted_lines_3px`, e mede 0 em tudo. Sem a condição das vizinhas
+  ele vai a 12. Um caso limpo não vê o detector ficar cego: isso fica com os testes de unidade;
+- visto em 09/12, documentado e não mudado: o `edge_bumps` lê a tinta. Onde o contorno passa a
+  menos da largura do traço de si mesmo (triângulo fino, grampo, gancho na ponta, laço), a
+  união dos dois trechos conta: 14 de 3.200 traços sorteados, 20 ao todo, nenhum em traço que
+  corre sozinho. E a marca de 1 px no lado de uma haste, de 2 a N de altura (a bandeira do "1",
+  a serifa), conta 1;
 - visto em 09/12 e não corrigido: o `wobble` conta em reta limpa de 2 px, 720 em 197 de 1.680
-  retas de todas as inclinações (com 3, 4 e 5 px: 252, 200 e 74). A reta de 3 células a 45 graus
-  lê 2, 3, 2: perto da diagonal as duas leituras são curtas, o mesmo que o `edge_bumps` evita
-  pedindo vizinhas de través. E a espessura conta alto em elipse estreita: 1.956 em 32 de 220
-  elipses com 3 px;
+  retas de todas as inclinações (com 3, 4 e 5 px: 252, 200 e 74). A reta de 2 células a 45 graus
+  lê 2, 3, 2 e conta 2; a de 3 células lê 2, 3, 3, 2 e não conta. Perto da diagonal as duas
+  leituras são curtas, o mesmo que o `edge_bumps` evita pedindo vizinhas de través. E a
+  espessura conta alto em elipse estreita: 1.956 em 32 de 220 elipses com 3 px;
 - resolvido em 07/12: tamanho grande demais para a memória (`Canvas(2**40, 2**40)`,
   `Canvas(1e300, 1)`, `Canvas(10**7, 10**7)`) é `CanvasError`, e fator grande demais em
   `enlarged` é `SettingError`, com o erro do numpy encadeado (auditoria, P1);

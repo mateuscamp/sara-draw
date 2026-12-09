@@ -100,7 +100,9 @@ Arquitetura: monólito modular, um pacote · Quantum: 1. ADRs em `docs/adr/`, pl
 - `tests/bench/` mede os detectores de `pixel/defects.py` sobre a bancada fixa de
   `tests/support/bench_cases.py`; o placar fica em `tests/bench/score.json` e só pode descer
   (catraca). Todo detector é 0 em pixel art limpa, menos o `stray_cells`, que conta também o
-  custo da ordem dos degraus: num círculo grande ele passa de 0 sem defeito (ADR-0008). O teste
+  custo da ordem dos degraus: num círculo grande ele passa de 0 sem defeito (ADR-0008). O
+  `edge_bumps` lê a tinta: onde o traço passa a menos da própria largura de si mesmo, a união
+  dos dois trechos conta, e a marca de 1 px no lado de uma haste também (ADR-0010). O teste
   também compara com o placar do commit anterior: métrica que sobe ou some reprova, mesmo com
   o `score.json` editado à mão.
 - Melhoria de pixel compara contra a saída atual com o mesmo número de etapas, nunca contra o raster cru.

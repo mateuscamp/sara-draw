@@ -161,7 +161,17 @@ refuses a picture that is not such an enlargement.
   diagonal is not read: a run of cells planted against the edge of a clean line is counted in
   57% to 91% of the places on lines from 1:3 to 1:6, and on a 1:2 line only the early step, in
   6 to 10 places of 15. A bump two pixels high and as long as the stroke is wide reads as a
-  short branch and is not counted, and neither is a bump at the very end of a stroke.
+  short branch and is not counted, and neither is a bump at the very end of a stroke. A bump on
+  both edges at once, as long as the stroke is wide, also passes: across it the stroke is two
+  cells over its width, which is no longer read as across, and wobble and thickness see nothing
+  there either.
+- Edge bumps are read on the ink, whatever path drew it. Where a stroke passes closer to itself
+  than it is wide (a thin triangle, a hairpin, a loop), the two stretches are one piece of ink
+  and a swell of that piece counts: 3 on a triangle about 2 pixels across and 55 long stroked
+  3 pixels wide. And a mark one pixel out on the side of a stem, from 2 pixels tall to as tall
+  as the stem is wide, counts 1: the flag of a "1", a serif. One pixel tall it is a wobble, and
+  taller than the width it is thickness. If the letter is drawn that way, the count is its
+  shape and no slip.
 - Thin contours cancel out only when they have the same points. Two that overlap in part both
   stay lines, under even-odd too.
 - A thin contour whose middle line stays on the shapes and cuts them is a hole and draws no
