@@ -23,7 +23,7 @@ from typing import TYPE_CHECKING
 
 from ai_draw.errors import SettingError
 from ai_draw.geometry.midline import distance_to_line
-from ai_draw.pixel.across import Run, across_runs, chains, run_lengths, runs_of
+from ai_draw.pixel.across import Placed, Run, across_runs, chains, run_lengths, runs_of
 
 if TYPE_CHECKING:
     from ai_draw.geometry.path import Point
@@ -37,6 +37,8 @@ _ABRUPT_FROM = 3
 # How far from its path a pixel's center can lie and still be on the line. Sorted steps take this
 # much off a wide circle with no defect to show: 1.0 counted the clean circles (decision, 07/11).
 _STRAY_FROM = 1.5
+# A swell this many lines long or longer is an edge bump; one line of it is a wobble (ADR-0010).
+_SWELL_FROM = 2
 _EIGHT = tuple((dx, dy) for dx, dy in itertools.product((-1, 0, 1), repeat=2) if dx or dy)
 
 
@@ -185,6 +187,64 @@ def wobble(cells: Cells, width: int) -> int:
         for chain in chains(across_runs(cells, by_rows=by_rows, longest=width + 1)):
             total += _bumps([run for _, run in chain])
     return total
+
+
+def _swells(widths: list[int], longest: int) -> list[tuple[int, int]]:
+    """Where the widths go a, b, ..., b, a with b over a for 2 to ``longest`` lines.
+
+    Each one is told by where its two a lie: the line right before it and the one right after.
+    """
+    found: list[tuple[int, int]] = []
+    start = 0
+    for end in range(1, len(widths)):
+        if widths[end] == widths[start]:
+            continue
+        back = start > 0 and widths[start - 1] == widths[end] < widths[start]
+        if back and _SWELL_FROM <= end - start <= longest:
+            found.append((start - 1, end))
+        start = end
+    return found
+
+
+def _runs_along(placed: Placed, other: dict[Cell, int], longest: int, *, by_rows: bool) -> bool:
+    """The stroke runs along the reading here: each cell's run the other way is past ``longest``."""
+    line, (first, last) = placed
+    cells = [(spot, line) if by_rows else (line, spot) for spot in range(first, last + 1)]
+    return all(other[cell] > longest for cell in cells)
+
+
+def _edge_bumps_on(cells: Cells, width: int, *, by_rows: bool) -> int:
+    # Near the diagonal both readings are short, and the rhythm of the stairs reads as a width
+    # that comes and goes: a swell counts only between runs that lie across the stroke (ADR-0010).
+    other = run_lengths(cells, by_rows=not by_rows)
+    count = 0
+    for chain in chains(across_runs(cells, by_rows=by_rows, longest=width + 1)):
+        widths = [last - first + 1 for _, (first, last) in chain]
+        for before, after in _swells(widths, width):
+            flanks = (chain[before], chain[after])
+            count += all(_runs_along(run, other, width + 1, by_rows=by_rows) for run in flanks)
+    return count
+
+
+def edge_bumps(cells: Cells, width: int) -> int:
+    """Count where an edge of a wide stroke steps out and comes back: a swell 2 to ``width`` long.
+
+    Where a stroke runs flat, both its edges step in the same column. A width that grows and is
+    back where it was after 2 to ``width`` columns is one edge that went out and came back, or
+    stepped before the other: ink the stroke keeps its width without. A steep stroke is read the
+    same by rows. One line of it is a ``wobble``, and ``width + 1`` the block that
+    ``thickness_defects`` counts. Not read near the diagonal, where no run lies across the
+    stroke (ADR-0010).
+
+    >>> from ai_draw.grid.rows import from_rows
+    >>> early_step = from_rows(["#######...", "##########", ".....#####"], {"#": (0, 0, 0, 255)})
+    >>> edge_bumps(cells_of(early_step), 2)
+    1
+    """
+    if width < 1:
+        message = f"width={width!r}, expected an integer >= 1"
+        raise SettingError(message)
+    return _edge_bumps_on(cells, width, by_rows=True) + _edge_bumps_on(cells, width, by_rows=False)
 
 
 def _mirror_offset(axis: float, name: str) -> int:

@@ -12,6 +12,7 @@ from ai_draw.pixel.defects import (
     asymmetric_cells,
     cells_of,
     components,
+    edge_bumps,
     l_corners,
     orphans,
     stray_cells,
@@ -138,6 +139,75 @@ def test_a_one_pixel_tip_between_steps_of_two_is_not_a_wobble() -> None:
     # The midpoint ellipse and Zingl's draw the tip of an ellipse 2 by 6 just like this.
     tip = cells("..#..", ".#.#.", ".#.#.", "#...#", "#...#", ".#.#.", ".#.#.", "..#..")
     assert wobble(tip, 1) == 0
+
+
+def test_a_bump_two_pixels_long_on_the_edge_of_a_two_pixel_stroke_is_an_edge_bump() -> None:
+    # The gap of 06/12: wobble reads 2, 3, 3, 2 as no swing, and thickness finds no block of 3.
+    bumped = cells("....##....", "##########", "##########")
+    assert (wobble(bumped, 2), thickness_defects(bumped, 2)) == (0, 0)
+    assert edge_bumps(bumped, 2) == 1
+
+
+def test_a_clean_stroke_near_the_diagonal_has_no_edge_bump() -> None:
+    # Its columns read 1, 2, 3, 3, 2, 1, but they lie along the stroke: across it, every row is 2.
+    staggered = cells("##....", ".##...", "..##..", "..##..", "...##.", "....##")
+    assert edge_bumps(staggered, 2) == 0
+    assert edge_bumps(cells("##..", "###.", ".###", "..##"), 2) == 0
+
+
+def test_a_swell_counts_only_between_runs_that_lie_across_the_stroke_in_every_cell() -> None:
+    # A run of width + 1 is still across: these two rows of 3 are a stroke near the diagonal.
+    assert edge_bumps(cells("###.", ".###"), 2) == 0
+    # Column 7, right after the swell, ends on a row 3 long: the stroke does not run flat there.
+    assert edge_bumps(cells("#######...", "##########", ".....###.."), 2) == 0
+
+
+def bar_with_bump(width: int, length: int) -> Cells:
+    bump = "...." + "#" * length + "...."
+    return cells(bump, *["#" * len(bump)] * width)
+
+
+@pytest.mark.parametrize(
+    ("width", "length", "counted"),
+    [(2, 1, 0), (2, 2, 1), (2, 3, 0), (3, 1, 0), (3, 2, 1), (3, 3, 1), (3, 4, 0), (4, 4, 1)],
+)
+def test_an_edge_bump_is_two_pixels_long_to_as_long_as_the_stroke_is_wide(
+    width: int, length: int, counted: int
+) -> None:
+    # One pixel of it is a wobble, and past the width the block that thickness_defects counts.
+    assert edge_bumps(bar_with_bump(width, length), width) == counted
+
+
+def test_an_edge_bump_counts_on_either_edge_and_on_a_steep_stroke() -> None:
+    bumped = ("....##....", "##########", "##########")
+    assert edge_bumps(cells(*bumped[::-1]), 2) == 1
+    assert edge_bumps(cells(*transposed(*bumped)), 2) == 1
+
+
+def test_an_edge_that_steps_before_the_other_is_an_edge_bump() -> None:
+    assert edge_bumps(cells("#####.....", "##########", ".....#####"), 2) == 0
+    assert edge_bumps(cells("#######...", "##########", ".....#####"), 2) == 1
+
+
+def test_a_stroke_that_thins_and_comes_back_is_not_an_edge_bump() -> None:
+    notched = cells("##########", "####..####")
+    assert (edge_bumps(notched, 2), thickness_defects(notched, 2)) == (0, 2)
+
+
+def test_a_width_that_changes_and_does_not_come_back_is_not_an_edge_bump() -> None:
+    assert edge_bumps(cells("......##", "########", "########"), 2) == 0
+    assert edge_bumps(cells("##......", "########", "########"), 2) == 0
+    assert edge_bumps(cells("...##...", "########", "#####..."), 2) == 0
+
+
+def test_a_stub_two_pixels_tall_is_a_branch_not_an_edge_bump() -> None:
+    assert edge_bumps(cells("....##....", "....##....", "##########", "##########"), 2) == 0
+
+
+@pytest.mark.parametrize("width", [0, -5])
+def test_edge_bumps_refuses_a_width_below_one(width: int) -> None:
+    with pytest.raises(SettingError, match="expected an integer >= 1"):
+        _ = edge_bumps(cells("##"), width)
 
 
 @pytest.mark.parametrize("width", [0, -5])

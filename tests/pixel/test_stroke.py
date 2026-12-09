@@ -9,6 +9,7 @@ from ai_draw.pixel.defects import (
     asymmetric_cells,
     cells_of,
     components,
+    edge_bumps,
     l_corners,
     thickness_defects,
     wobble,
@@ -58,6 +59,14 @@ def test_thick_circle_is_a_steady_symmetric_ring(width: int) -> None:
     cells = cells_of(stroked(ellipse(12, 12, 7), (24, 24), width))
     assert asymmetric_cells(cells, mirror_x=12, mirror_y=12) == 0
     assert (components(cells), thickness_defects(cells, width), wobble(cells, width)) == (1, 0, 0)
+
+
+@pytest.mark.parametrize("width", [2, 3, 4])
+def test_the_edges_of_a_thick_stroke_step_together(width: int) -> None:
+    # ADR-0010: near the diagonal the columns of a clean stroke read 2, 3, 3, 2 and count nothing.
+    ring = cells_of(stroked(ellipse(16, 16, 11), (32, 32), width))
+    slanted = cells_of(stroked(Path().move_to(4.5, 4.5).line_to(8.5, 9.5), (14, 14), width))
+    assert (edge_bumps(ring, width), edge_bumps(slanted, width)) == (0, 0)
 
 
 @pytest.mark.parametrize("width", [0, -1, 1.5])
