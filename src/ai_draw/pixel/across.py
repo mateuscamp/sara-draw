@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """A stroke read across: the runs of cells in each row or column, and the chains they make.
 
-The width detectors of ``ai_draw.pixel.defects`` read a stroke here (ADR-0010). A run no longer
-than the stroke is wide lies across it; followed from one line to the next, the runs across make
-a chain whose lengths are the stroke's width along the way.
+The width detectors of ``ai_draw.pixel.defects`` read a stroke here (ADR-0010). A run lies
+across the stroke when it is no longer than ``longest``, which the detectors set one cell over
+the stroke's width, so that a wobble or a bump is still read. Followed from one line to the next,
+the runs across make a chain whose lengths are the stroke's width along the way.
 
-    >>> ring = frozenset({(0, 0), (1, 0), (0, 1), (1, 1), (0, 2), (1, 2)})
-    >>> chains(across_runs(ring, by_rows=True, longest=3))
+    >>> bar = frozenset({(0, 0), (1, 0), (0, 1), (1, 1), (0, 2), (1, 2)})
+    >>> chains(across_runs(bar, by_rows=True, longest=3))
     [[(0, (0, 1)), (1, (0, 1)), (2, (0, 1))]]
 """
 
@@ -21,7 +22,11 @@ Placed = tuple[int, Run]
 
 
 def runs_of(positions: list[int]) -> list[Run]:
-    """The maximal runs of consecutive ``positions``, in order."""
+    """The maximal runs of consecutive ``positions``, in order.
+
+    >>> runs_of([3, 0, 1, 5, 6])
+    [(0, 1), (3, 3), (5, 6)]
+    """
     found: list[Run] = []
     for position in sorted(positions):
         if found and position == found[-1][1] + 1:
@@ -32,7 +37,12 @@ def runs_of(positions: list[int]) -> list[Run]:
 
 
 def across_runs(cells: Cells, *, by_rows: bool, longest: int) -> dict[int, list[Run]]:
-    """Per row (or column), the runs no longer than ``longest``: the ones across a stroke."""
+    """Per row (or column), the runs no longer than ``longest``: the ones across a stroke.
+
+    >>> tee = frozenset({(0, 0), (1, 0), (2, 0), (3, 0), (1, 1), (2, 1)})
+    >>> sorted(across_runs(tee, by_rows=True, longest=3).items())
+    [(0, []), (1, [(1, 2)])]
+    """
     per_line: dict[int, list[int]] = {}
     for x, y in cells:
         line, position = (y, x) if by_rows else (x, y)
@@ -57,7 +67,11 @@ def _parent(run: Run, previous: list[Run], current: list[Run]) -> Run | None:
 
 
 def chains(across: dict[int, list[Run]]) -> list[list[Placed]]:
-    """The across runs, followed from line to line while they continue one another."""
+    """The across runs, followed from line to line while they continue one another.
+
+    >>> chains({0: [(0, 1)], 1: [(1, 2)], 3: [(1, 2)]})
+    [[(0, (0, 1)), (1, (1, 2))], [(3, (1, 2))]]
+    """
     found: list[list[Placed]] = []
     tails: dict[Run, list[Placed]] = {}
     for line in sorted(across):
@@ -86,7 +100,12 @@ def _grow_chains(
 
 
 def run_lengths(cells: Cells, *, by_rows: bool) -> dict[Cell, int]:
-    """For each cell, the length of its run in its row (or column)."""
+    """For each cell, the length of its run in its row (or column).
+
+    >>> lengths = run_lengths(frozenset({(0, 0), (1, 0), (1, 1)}), by_rows=True)
+    >>> lengths[(0, 0)], lengths[(1, 1)]
+    (2, 1)
+    """
     lengths: dict[Cell, int] = {}
     for line, found in across_runs(cells, by_rows=by_rows, longest=len(cells) + 1).items():
         for first, last in found:
