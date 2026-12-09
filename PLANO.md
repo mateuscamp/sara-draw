@@ -585,6 +585,15 @@ em `swappable`) e a correção dos números abaixo. Ficam:
   `enlarged` é `SettingError`, com o erro do numpy encadeado (auditoria, P1);
 - canvas sobre canvas: `Canvas.overlay`, por source-over (07/12). O ADR-0009 foi aceito pelo
   Mateus em 08/12;
+- resolvido em 09/12, em quatro auditorias seguidas: a posição do `overlay`. Fração, NaN e
+  infinito são `SettingError`, e 2.0 vale 2. Inteiro e `Fraction` inteira enormes são cortados
+  como qualquer posição fora do canvas. Texto, `None`, `Decimal`, `np.bool_` e array numpy 0-d
+  são recusados; o `bool` do Python segue aceito (decisão do Mateus). Número longo demais para
+  imprimir sai `SettingError` com o tipo no lugar do valor. Ficam abertos, por decisão do
+  Mateus de parar nas bordas patológicas: o teste dessa mensagem supõe o limite padrão de 4300
+  dígitos do Python e reprova com `PYTHONINTMAXSTRDIGITS=0`; `Canvas`, `enlarged` e `reduced`
+  com inteiro além de 1e308 ainda dão `OverflowError`, e um número gigante nas mensagens
+  `size=` e `factor=` pode sair da família;
 - tipo errado (texto no lugar de número, `None` no lugar de cor, `paint(1.5, 1)`) ainda levanta
   `TypeError` ou `IndexError`: o verificador de tipos pega antes. `ellipse` e `rect` aceitam raio
   e lado zero ou negativo de propósito: o negativo inverte o sentido do contorno, que é como o
