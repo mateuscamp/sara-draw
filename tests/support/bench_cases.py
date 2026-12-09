@@ -228,7 +228,8 @@ def clean_strokes_3px() -> Score:
     """A ring and four lines near the diagonal, 3 pixels wide, with no defect to count.
 
     Near the diagonal the width read across comes and goes with the stairs: these lines count
-    edge bumps as soon as a swell no longer needs its two flanks to run along the reading.
+    edge bumps if a swell no longer needs any flank to run along the reading. A swell that needs
+    only one of the two still measures 0 here; the unit tests of ``edge_bumps`` catch that one.
     """
     ends = ((16, 19), (19, 16), (17, 20), (20, 17))
     lines = [
