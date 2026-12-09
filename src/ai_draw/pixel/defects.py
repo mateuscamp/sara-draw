@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import itertools
 from collections import Counter
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 from ai_draw.errors import SettingError
 from ai_draw.geometry.midline import distance_to_line
@@ -234,15 +234,18 @@ def edge_bumps(cells: Cells, width: int) -> int:
     stepped before the other: ink the stroke keeps its width without. A steep stroke is read the
     same by rows. One line of it is a ``wobble``, and ``width + 1`` the block that
     ``thickness_defects`` counts. Not read near the diagonal, where no run lies across the
-    stroke (ADR-0010).
+    stroke (ADR-0010). A width under 2 is refused: one pixel has no room for it.
 
     >>> from ai_draw.grid.rows import from_rows
     >>> early_step = from_rows(["#######...", "##########", ".....#####"], {"#": (0, 0, 0, 255)})
     >>> edge_bumps(cells_of(early_step), 2)
     1
     """
-    if width < 1:
-        message = f"width={width!r}, expected an integer >= 1"
+    given = cast("object", width)  # motivo: untyped callers pass a float
+    if not isinstance(given, int) or given < _SWELL_FROM:
+        # Under 2 a swell has no length to last, and 0 for every drawing would read as clean.
+        # True and False are integers under 2, so they are refused here too.
+        message = f"width={width!r}, expected an integer >= {_SWELL_FROM}"
         raise SettingError(message)
     return _edge_bumps_on(cells, width, by_rows=True) + _edge_bumps_on(cells, width, by_rows=False)
 

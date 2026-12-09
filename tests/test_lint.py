@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 import pytest
 
-from ai_draw.errors import ColorError
+from ai_draw.errors import ColorError, SettingError
 from ai_draw.geometry.path import ellipse
 from ai_draw.grid.canvas import Canvas, Color
 from ai_draw.grid.rows import from_rows
@@ -79,6 +79,13 @@ def test_a_line_one_pixel_wide_has_no_edge_bump_check() -> None:
     # At one pixel the swell would last from 2 lines to 1: the L corner is that line's check.
     bar = from_rows(["kkkkkk"], {"k": INK})
     assert "edge bumps" not in counts(lint(bar, line=INK, width=1))
+
+
+def test_a_width_below_one_is_refused_as_the_width_of_a_line() -> None:
+    # lint takes a line one pixel wide: the refusal names 1, not the 2 edge_bumps starts at.
+    bar = from_rows(["kkkkkk"], {"k": INK})
+    with pytest.raises(SettingError, match="width=0, expected an integer >= 1"):
+        _ = lint(bar, line=INK, width=0)
 
 
 def test_an_empty_canvas_is_clean() -> None:

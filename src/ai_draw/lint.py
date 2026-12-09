@@ -76,11 +76,12 @@ def _line(canvas: Canvas, color: Color, width: int) -> list[Finding]:
         message = f"line color {to_hex(color)} is not in the picture, expected one of its colors"
         raise ColorError(message)
     # The L corner is what doubles a one-pixel line; a clean wider stroke has them too. Its spare
-    # ink is the edge bump, which a one-pixel line has no room for (ADR-0010).
+    # ink is the edge bump, which a one-pixel line has no room for (ADR-0010). A width under 1
+    # goes on to wobble, which refuses it as the width of a line.
     edges = (
-        Finding("L corners", l_corners(cells), "")
-        if width == 1
-        else Finding("edge bumps", edge_bumps(cells, width), "")
+        Finding("edge bumps", edge_bumps(cells, width), "")
+        if width > 1
+        else Finding("L corners", l_corners(cells), "")
     )
     return [
         edges,

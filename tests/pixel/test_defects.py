@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
+import re
 import time
 
 import pytest
@@ -204,10 +205,13 @@ def test_a_stub_two_pixels_tall_is_a_branch_not_an_edge_bump() -> None:
     assert edge_bumps(cells("....##....", "....##....", "##########", "##########"), 2) == 0
 
 
-@pytest.mark.parametrize("width", [0, -5])
-def test_edge_bumps_refuses_a_width_below_one(width: int) -> None:
-    with pytest.raises(SettingError, match="expected an integer >= 1"):
-        _ = edge_bumps(cells("##"), width)
+@pytest.mark.parametrize("width", [1, 0, -5, True, 2.5])
+def test_edge_bumps_refuses_a_width_that_is_not_an_integer_from_two_on(width: float) -> None:
+    # Audit (09/12): at 1 the swell would last 2 lines to 1, and every drawing answered 0, as a
+    # clean one does; True and 2.5 went through the same way.
+    bumped = cells("..##..", "######", "######")
+    with pytest.raises(SettingError, match=re.escape(f"width={width!r}, expected an integer >= 2")):
+        _ = edge_bumps(bumped, width)  # pyright: ignore[reportArgumentType]  # motivo: the bad value is the point
 
 
 @pytest.mark.parametrize("width", [0, -5])
