@@ -23,6 +23,7 @@ from typing import TYPE_CHECKING
 
 from ai_draw.errors import SettingError
 from ai_draw.geometry.midline import distance_to_line
+from ai_draw.pixel.across import Run, across_runs, chains, run_lengths, runs_of
 
 if TYPE_CHECKING:
     from ai_draw.geometry.path import Point
@@ -129,70 +130,6 @@ def _covered_by_blocks(cells: Cells, side: int) -> set[Cell]:
     return covered
 
 
-Run = tuple[int, int]
-"""A maximal run of cells in one row or column: first and last position, inclusive."""
-
-
-def _runs(positions: list[int]) -> list[Run]:
-    runs: list[Run] = []
-    for position in sorted(positions):
-        if runs and position == runs[-1][1] + 1:
-            runs[-1] = (runs[-1][0], position)
-        else:
-            runs.append((position, position))
-    return runs
-
-
-def _across_runs(cells: Cells, *, by_rows: bool, longest: int) -> dict[int, list[Run]]:
-    """Per row (or column), the runs no longer than ``longest``: the ones across a stroke."""
-    per_line: dict[int, list[int]] = {}
-    for x, y in cells:
-        line, position = (y, x) if by_rows else (x, y)
-        per_line.setdefault(line, []).append(position)
-    return {
-        line: [run for run in _runs(positions) if run[1] - run[0] < longest]
-        for line, positions in per_line.items()
-    }
-
-
-def _touch(first: Run, second: Run) -> bool:
-    return second[0] <= first[1] + 1 and first[0] <= second[1] + 1
-
-
-def _parent(run: Run, previous: list[Run], current: list[Run]) -> Run | None:
-    """The run of the line before that ``run`` continues: one each way, or the chain splits."""
-    parents = [candidate for candidate in previous if _touch(candidate, run)]
-    if len(parents) != 1:
-        return None
-    children = [candidate for candidate in current if _touch(parents[0], candidate)]
-    return parents[0] if len(children) == 1 else None
-
-
-def _chains(across: dict[int, list[Run]]) -> list[list[Run]]:
-    """The across runs, followed from line to line while they continue one another."""
-    chains: list[list[Run]] = []
-    tails: dict[Run, list[Run]] = {}
-    for line in sorted(across):
-        tails = _grow_chains(across[line], across.get(line - 1, []), tails, chains)
-    return chains
-
-
-def _grow_chains(
-    current: list[Run], previous: list[Run], tails: dict[Run, list[Run]], chains: list[list[Run]]
-) -> dict[Run, list[Run]]:
-    """Add one line's runs to the chains they continue, or start new ones; return the tails."""
-    next_tails: dict[Run, list[Run]] = {}
-    for run in current:
-        parent = _parent(run, previous, current)
-        chain = tails.get(parent) if parent is not None else None
-        if chain is None:
-            chain = list[Run]()
-            chains.append(chain)
-        chain.append(run)
-        next_tails[run] = chain
-    return next_tails
-
-
 def _turns_back(before: Run, middle: Run, after: Run) -> bool:
     """The line comes into ``middle`` and leaves it on the same side."""
     past_end = before[0] > middle[1] and after[0] > middle[1]
@@ -214,17 +151,6 @@ def _bumps(chain: list[Run]) -> int:
     return sum(1 for i in swings if i not in turns or {i - 1, i + 1} & turns)
 
 
-def _run_lengths(cells: Cells, *, by_rows: bool) -> dict[Cell, int]:
-    """For each cell, the length of its run in its row (or column)."""
-    lengths: dict[Cell, int] = {}
-    for line, runs in _across_runs(cells, by_rows=by_rows, longest=len(cells) + 1).items():
-        for first, last in runs:
-            for position in range(first, last + 1):
-                cell = (position, line) if by_rows else (line, position)
-                lengths[cell] = last - first + 1
-    return lengths
-
-
 def thickness_defects(cells: Cells, width: int) -> int:
     """Count where a stroke of ``width`` thins or swells.
 
@@ -236,7 +162,7 @@ def thickness_defects(cells: Cells, width: int) -> int:
     if width < 1:
         message = f"width={width!r}, expected an integer >= 1"
         raise SettingError(message)
-    rows, columns = _run_lengths(cells, by_rows=True), _run_lengths(cells, by_rows=False)
+    rows, columns = run_lengths(cells, by_rows=True), run_lengths(cells, by_rows=False)
     thin = 0
     for cell in cells:
         across = [n for n in (rows[cell], columns[cell]) if n <= width + 1]
@@ -256,8 +182,8 @@ def wobble(cells: Cells, width: int) -> int:
         raise SettingError(message)
     total = 0
     for by_rows in (True, False):
-        for chain in _chains(_across_runs(cells, by_rows=by_rows, longest=width + 1)):
-            total += _bumps(chain)
+        for chain in chains(across_runs(cells, by_rows=by_rows, longest=width + 1)):
+            total += _bumps([run for _, run in chain])
     return total
 
 
@@ -296,7 +222,7 @@ def _lines_of_runs(cells: Cells, *, by_rows: bool) -> dict[int, list[Run]]:
     for x, y in cells:
         line, position = (y, x) if by_rows else (x, y)
         per_line.setdefault(line, []).append(position)
-    return {line: _runs(positions) for line, positions in per_line.items()}
+    return {line: runs_of(positions) for line, positions in per_line.items()}
 
 
 def _continues(first: Run, second: Run) -> bool:
