@@ -195,6 +195,34 @@ def test_a_stroke_that_thins_and_comes_back_is_not_an_edge_bump() -> None:
     assert (edge_bumps(notched, 2), thickness_defects(notched, 2)) == (0, 2)
 
 
+def test_every_edge_bump_of_a_stroke_is_counted() -> None:
+    # Audit (09/12): no test expected more than 1, and a count that stopped at 1 passed them all.
+    assert edge_bumps(cells("..##..##...", "###########", "###########"), 2) == 2
+    # One on each edge, the second after the first is over.
+    assert edge_bumps(cells("..##.......", "###########", "###########", "......##..."), 2) == 2
+
+
+def test_an_edge_bump_on_each_arm_of_a_corner_is_counted() -> None:
+    # The flat arm is read by columns and the upright one by rows: one bump in each reading.
+    corner = cells(
+        "...##........",
+        "############.",
+        "############.",
+        "..........##.",
+        "..........##.",
+        "..........###",
+        "..........###",
+        "..........##.",
+        "..........##.",
+    )
+    assert edge_bumps(corner, 2) == 2
+
+
+def test_a_run_two_cells_past_the_width_already_runs_along_the_reading() -> None:
+    # The columns beside the bump lie on rows 4 long, one over the width + 1 that is still across.
+    assert edge_bumps(cells(".##.", "####", "####"), 2) == 1
+
+
 def test_a_width_that_changes_and_does_not_come_back_is_not_an_edge_bump() -> None:
     assert edge_bumps(cells("......##", "########", "########"), 2) == 0
     assert edge_bumps(cells("##......", "########", "########"), 2) == 0
