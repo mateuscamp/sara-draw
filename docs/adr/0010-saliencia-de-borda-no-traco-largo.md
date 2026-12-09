@@ -99,8 +99,11 @@ saliência: 1   adiantado: 1   limpo: 0       toco de 2 px: 0
 
 **Por que é 0 em pixel art limpa.** O artista não engrossa um traço por um trecho mais curto que
 a própria largura: ou as duas bordas andam juntas, ou a largura muda e fica. O que o detector
-conta é sempre tinta que pode sair sem o traço perder largura. A regra do `AGENTS.md` ("todo
-detector é 0 em pixel art limpa, menos o `stray_cells`") fica como está, sem exceção nova.
+conta é sempre tinta que pode sair sem o traço perder largura. A versão aceita deixava a regra
+do `AGENTS.md` ("todo detector é 0 em pixel art limpa, menos o `stray_cells`") sem exceção nova.
+Depois da Correção de 09/12 ela tem uma: o commit `660a786` acrescentou ali que o `edge_bumps`
+lê a tinta, e que a união de dois trechos próximos e a marca de 1 px no lado de uma haste
+contam mesmo em arte limpa.
 
 **No `lint`.** Com `--width 2` ou mais entra a linha `edge bumps`, no lugar que o `L corners`
 ocupa com largura 1. Com largura 1 a regra não tem o que contar (de 2 a 1 corridas), e a linha
@@ -108,7 +111,8 @@ não aparece. A ajuda do `--width` e o parágrafo dos "Limits" do README mudam j
 
 **Na bancada.** A métrica `edge_bumps` entra em `wave_stroke_2px` (mede 0) e num caso novo de
 traços limpos de 3 px, `ring_and_slanted_lines_3px` (mede 0): um anel e quatro retas perto da
-diagonal, que contam assim que o inchaço deixa de pedir as duas vizinhas ao longo. A versão
+diagonal, que contam se o inchaço deixa de pedir vizinha ao longo (sem a condição, 12). Se ele
+pedir só uma das duas, o caso segue em 0: quem pega isso são os testes de unidade. A versão
 aceita previa um polígono que medisse acima de 0; a troca é decisão do Mateus (ver a Correção,
 no fim).
 
@@ -150,7 +154,7 @@ sozinho, dá 0 em tudo o que foi medido.
 - a saliência nas duas bordas ao mesmo tempo, com N de comprimento, passa calada nos três
   detectores: de través o traço fica com N + 2, que já não é lido como de través, e a cadeia se
   parte. Vale em todas as posições da barra de 30 px, com 2 a 5 px (auditoria de 09/12). Com
-  comprimento menor que N, de 3 px em diante, a espessura acusa;
+  comprimento menor que N, a espessura acusa (com 2 px também: comprimento 1 dá espessura 2);
 - nas 4 pontas da barra a saliência segue sem ser vista, como hoje;
 - as larguras antes e depois têm de ser iguais: um inchaço entre N e N − 1 não conta aqui (o
   lado fino é da espessura);
