@@ -2,6 +2,7 @@
 import re
 import time
 
+import numpy as np
 import pytest
 
 from ai_draw.errors import SettingError
@@ -240,6 +241,13 @@ def test_edge_bumps_refuses_a_width_that_is_not_an_integer_from_two_on(width: fl
     bumped = cells("..##..", "######", "######")
     with pytest.raises(SettingError, match=re.escape(f"width={width!r}, expected an integer >= 2")):
         _ = edge_bumps(bumped, width)  # pyright: ignore[reportArgumentType]  # motivo: the bad value is the point
+
+
+def test_edge_bumps_takes_a_numpy_integer_as_wobble_and_thickness_do() -> None:
+    # Review R1 (09/12): np.int64(2) was refused as not an integer; the other two took it.
+    bumped = cells("..##..", "######", "######")
+    width = np.int64(2)
+    assert edge_bumps(bumped, width) == 1  # pyright: ignore[reportArgumentType]  # motivo: the numpy integer is the point
 
 
 @pytest.mark.parametrize("width", [0, -5])

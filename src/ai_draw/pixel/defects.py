@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import itertools
 from collections import Counter
+from numbers import Integral
 from typing import TYPE_CHECKING, cast
 
 from ai_draw.errors import SettingError
@@ -248,9 +249,10 @@ def edge_bumps(cells: Cells, width: int) -> int:
     1
     """
     given = cast("object", width)  # motivo: untyped callers pass a float
-    if not isinstance(given, int) or given < _SWELL_FROM:
+    if not isinstance(given, Integral) or given < _SWELL_FROM:
         # Under 2 a swell has no length to last, and 0 for every drawing would read as clean.
-        # True and False are integers under 2, so they are refused here too.
+        # True and False are integers under 2, so they are refused here too. Integral and not
+        # int: a numpy integer is a width, as wobble and thickness_defects take it (review R1).
         message = f"width={width!r}, expected an integer >= {_SWELL_FROM}"
         raise SettingError(message)
     return _edge_bumps_on(cells, width, by_rows=True) + _edge_bumps_on(cells, width, by_rows=False)
