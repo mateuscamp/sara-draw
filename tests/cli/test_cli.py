@@ -168,6 +168,27 @@ def test_lint_help_says_which_width_has_its_l_corners_counted(
     assert "L corners are counted at 1 only" in " ".join(capsys.readouterr().out.split())
 
 
+def test_lint_help_says_from_which_width_edge_bumps_are_counted(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    with pytest.raises(SystemExit):
+        _ = main(["lint", "--help"])
+    assert "edge bumps from 2 on" in " ".join(capsys.readouterr().out.split())
+
+
+def test_lint_with_a_width_reports_the_edge_bumps_of_a_png(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    ink = (200, 40, 40, 255)
+    bumped = Canvas(10, 3)
+    bumped.rect(0, 1, 10, 2, ink)
+    bumped.rect(4, 0, 2, 1, ink)
+    target = tmp_path / "bumped.png"
+    write_png(bumped, target)
+    assert main(["lint", str(target), "--line", "#c82828", "--width", "2"]) == 1
+    assert "edge bumps: 1" in capsys.readouterr().out.splitlines()
+
+
 @pytest.mark.parametrize("command", ["lint", "render", "palette"])
 def test_a_scene_that_does_not_run_exits_2(
     tmp_path: Path, capsys: pytest.CaptureFixture[str], command: str

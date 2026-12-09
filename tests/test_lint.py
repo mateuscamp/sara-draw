@@ -59,6 +59,28 @@ def test_a_line_wider_than_one_pixel_has_no_l_corner_check(width: int) -> None:
     assert "L corners" not in counts(lint(bar, line=INK, width=width))
 
 
+def test_a_line_wider_than_one_pixel_is_checked_for_edge_bumps() -> None:
+    # ADR-0010: the bump wobble and thickness miss, 2 pixels long on a stroke 2 wide.
+    bumped = from_rows(["....kk....", "kkkkkkkkkk", "kkkkkkkkkk"], {"k": INK})
+    found = counts(lint(bumped, line=INK, width=2))
+    assert (found.get("wobble"), found.get("thickness"), found.get("edge bumps")) == (0, 0, 1)
+
+
+def test_a_bump_as_long_as_the_line_is_wide_is_an_edge_bump_and_a_longer_one_is_thickness() -> None:
+    three = from_rows(["...kkk....", "kkkkkkkkkk", "kkkkkkkkkk"], {"k": INK})
+    found = counts(lint(three, line=INK, width=2))
+    assert (found.get("thickness"), found.get("edge bumps")) == (9, 0)
+    wider = from_rows(["...kkk....", "kkkkkkkkkk", "kkkkkkkkkk", "kkkkkkkkkk"], {"k": INK})
+    found = counts(lint(wider, line=INK, width=3))
+    assert (found.get("thickness"), found.get("edge bumps")) == (0, 1)
+
+
+def test_a_line_one_pixel_wide_has_no_edge_bump_check() -> None:
+    # At one pixel the swell would last from 2 lines to 1: the L corner is that line's check.
+    bar = from_rows(["kkkkkk"], {"k": INK})
+    assert "edge bumps" not in counts(lint(bar, line=INK, width=1))
+
+
 def test_an_empty_canvas_is_clean() -> None:
     assert [finding.count for finding in lint(Canvas(3, 3))] == [0, 0, 0]
 
