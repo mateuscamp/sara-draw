@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 import math
+from fractions import Fraction
 
 import numpy as np
 import pytest
@@ -146,6 +147,20 @@ def test_overlay_clips_a_picture_a_huge_integer_away(x: int) -> None:
     ground = Canvas(3, 1)
     ground.overlay(from_rows(["#"], LEGEND), x, 0)
     assert to_rows(ground, LEGEND) == ["..."]
+
+
+@pytest.mark.parametrize(
+    "x", [Fraction(10**400), Fraction(-(10**400))], ids=["far_right", "far_left"]
+)
+def test_overlay_clips_a_picture_a_huge_whole_fraction_away(x: Fraction) -> None:
+    ground = Canvas(3, 1)
+    ground.overlay(from_rows(["#"], LEGEND), x, 0)  # pyright: ignore[reportArgumentType]  # motivo: an untyped caller passes a Fraction
+    assert to_rows(ground, LEGEND) == ["..."]
+
+
+def test_overlay_refuses_a_huge_fraction_that_is_not_whole() -> None:
+    with pytest.raises(SettingError, match=r"position=.*expected integers"):
+        Canvas(3, 1).overlay(from_rows(["#"], LEGEND), Fraction(10**400, 3), 0)  # pyright: ignore[reportArgumentType]  # motivo: an untyped caller passes a Fraction
 
 
 def test_overlay_takes_a_numpy_integer_as_a_position() -> None:

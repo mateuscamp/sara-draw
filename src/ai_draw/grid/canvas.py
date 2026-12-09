@@ -79,7 +79,13 @@ def _whole_position(x: int, y: int) -> tuple[int, int]:
     for value in (x, y):
         if isinstance(value, numbers.Integral):
             continue
-        if not (isinstance(value, numbers.Real) and _is_whole(value)):
+        # A Fraction knows if it is whole without float, which overflows past 1e308 too.
+        whole = (
+            value.denominator == 1
+            if isinstance(value, numbers.Rational)
+            else isinstance(value, numbers.Real) and _is_whole(value)
+        )
+        if not whole:
             message = f"position=({x!r}, {y!r}), expected integers"
             raise SettingError(message)
     return int(x), int(y)
