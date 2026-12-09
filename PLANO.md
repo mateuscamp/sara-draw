@@ -582,6 +582,25 @@ em `swappable`) e a correção dos números abaixo. Ficam:
   contador de degrau de borda para traço largo seria `feat:` em `pixel/defects.py`, com bancada;
 - preexistente (revisão de 06/12): linha de 2 px conferida sem `--width` dá 48 L e 144 de
   espessura, e nada diz que a largura declarada está errada;
+- resolvido em 09/12 (ADR-0010): o contador de degrau de borda é `edge_bumps`, e o `lint` o
+  mostra com `--width 2` ou mais. Conta a largura que sobe e volta depois de 2 a N linhas, num
+  trecho que corre deitado ou em pé: a saliência de 1 px e o degrau que uma borda dá antes da
+  outra. Na barra de 30 px, a saliência de 2 px até a largura é acusada em todas as posições
+  menos as 4 das pontas. Em 11.132 traços limpos de 2 a 5 px, 0. A leitura de través saiu de
+  `defects.py` (351 linhas) para `across.py` (96). Limites escritos no ADR e no README: perto da
+  diagonal não lê (na reta 1:2 só o degrau adiantado, em 6 a 10 de 15 posições; de 1:3 a 1:6, de
+  57% a 91% por reta), a saliência de 2 px de altura com N de comprimento é lida como ramo, e
+  a da ponta do traço não conta;
+- pendente de 09/12, decisão do Mateus: o caso novo de traço largo na bancada. Hoje a métrica
+  só entra em `wave_stroke_2px` (0). As saídas estão na Correção do ADR-0010;
+- visto em 09/12 e não corrigido: onde o contorno passa a menos da largura do traço de si mesmo
+  (triângulo fino, grampo, gancho na ponta, laço), a união dos dois trechos conta `edge_bumps`:
+  14 de 3.200 traços sorteados, 20 ao todo, nenhum em traço que corre sozinho;
+- visto em 09/12 e não corrigido: o `wobble` conta em reta limpa de 2 px, 720 em 197 de 1.680
+  retas de todas as inclinações (com 3, 4 e 5 px: 252, 200 e 74). A reta de 3 células a 45 graus
+  lê 2, 3, 2: perto da diagonal as duas leituras são curtas, o mesmo que o `edge_bumps` evita
+  pedindo vizinhas de través. E a espessura conta alto em elipse estreita: 1.956 em 32 de 220
+  elipses com 3 px;
 - resolvido em 07/12: tamanho grande demais para a memória (`Canvas(2**40, 2**40)`,
   `Canvas(1e300, 1)`, `Canvas(10**7, 10**7)`) é `CanvasError`, e fator grande demais em
   `enlarged` é `SettingError`, com o erro do numpy encadeado (auditoria, P1);
