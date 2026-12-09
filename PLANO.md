@@ -592,7 +592,9 @@ em `swappable`) e a correção dos números abaixo. Ficam:
   a 1:6, de 57% a 91% por reta), a saliência de 2 px de altura com N de comprimento é lida como
   ramo, a das duas bordas ao mesmo tempo com N de comprimento passa calada, e a da ponta do
   traço não conta. A largura tem de ser inteiro de 2 em diante: com 1 o detector devolvia 0
-  para tudo (auditoria de 09/12);
+  para tudo (auditoria de 09/12). Inteiro numpy vale, como no `wobble` e na espessura, e o
+  `lint` recusa largura que não é inteiro de 1 em diante, `True` também, antes de chamar os
+  detectores (revisão e auditoria da rodada final de 09/12);
 - resolvido em 09/12, decisão do Mateus: o caso novo de traço largo na bancada é de traços
   limpos de 3 px, `ring_and_slanted_lines_3px`, e mede 0 em tudo. Sem a condição das vizinhas
   ele vai a 12. Um caso limpo não vê o detector ficar cego: isso fica com os testes de unidade;
@@ -606,6 +608,11 @@ em `swappable`) e a correção dos números abaixo. Ficam:
   lê 2, 3, 2 e conta 2; a de 3 células lê 2, 3, 3, 2 e não conta. Perto da diagonal as duas
   leituras são curtas, o mesmo que o `edge_bumps` evita pedindo vizinhas de través. E a
   espessura conta alto em elipse estreita: 1.956 em 32 de 220 elipses com 3 px;
+- aberto, preexistente (revisão de 09/12, R3): `wobble` e `thickness_defects` só recusam
+  largura abaixo de 1, sem olhar o tipo. `wobble(c, 2.5)` dá 0, `thickness_defects(c, True)`
+  dá 14 e `thickness_defects(c, 2.5)` levanta `TypeError`, fora da família `DrawingError`. Pela
+  CLI não acontece (`--width` é inteiro), e o `lint` recusa antes. Corrigir é um `fix:` com a
+  mesma checagem do `edge_bumps`;
 - resolvido em 07/12: tamanho grande demais para a memória (`Canvas(2**40, 2**40)`,
   `Canvas(1e300, 1)`, `Canvas(10**7, 10**7)`) é `CanvasError`, e fator grande demais em
   `enlarged` é `SettingError`, com o erro do numpy encadeado (auditoria, P1);
