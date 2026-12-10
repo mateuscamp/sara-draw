@@ -1,6 +1,6 @@
 [project]
 name = "sara-draw"
-version = "0.0.0"
+version = "0.1.0"
 description = "Vector drawing for Python with two outputs: smooth antialiasing and rule-abiding pixel art."
 readme = "README.md"
 authors = [{ name = "Mateus Campelo" }]

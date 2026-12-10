@@ -568,7 +568,8 @@ em `swappable`) e a correção dos números abaixo. Ficam:
 - decisão do Mateus: a versão é `0.0.0` e não há tag, então não dá para fixar uma versão na
   instalação; o pacote e o comando são `ai-draw` e o repositório é `sara-draw`; o repositório
   está sem descrição no GitHub (resolvido em 09/12 e 10/12: descrição em inglês e, pelo
-  ADR-0011, pacote, import e comando `sara-draw`; a versão segue `0.0.0` até a 0.1.0);
+  ADR-0011, pacote, import e comando `sara-draw`; a 0.1.0 saiu em 10/12, com a tag `v0.1.0` e
+  a release no GitHub);
 - resolvido em 07/12: o `lint` de um PNG ampliado contava cada pixel da arte como um bloco (o
   anel do README a 8x: espessura de 9.216). `--scale N` lê um pixel por bloco, por
   `Canvas.reduced`, que recusa a figura que não é uma ampliação (bloco de duas cores, tamanho

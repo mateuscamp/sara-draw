@@ -42,8 +42,10 @@ algorithm and [Alois Zingl's](https://zingl.github.io/Bresenham.pdf) draw the sa
 ## Install
 
 ```bash
-pip install git+https://github.com/mateuscamp/sara-draw
+pip install git+https://github.com/mateuscamp/sara-draw@v0.1.0
 ```
+
+Drop `@v0.1.0` for the latest commit on `main`.
 
 Python 3.11 or newer; it needs numpy and Pillow.
 
