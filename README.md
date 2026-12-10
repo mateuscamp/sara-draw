@@ -165,6 +165,9 @@ refuses a picture that is not such an enlargement.
   both edges at once, as long as the stroke is wide, also passes: across it the stroke is two
   cells over its width, which is no longer read as across, and wobble and thickness see nothing
   there either.
+- `wobble` and `thickness` are not 0 on all clean pixel art either: `wobble` counts on some
+  clean straight lines 2 pixels wide or more, where near the diagonal the width read across
+  goes 2, 3, 2, and `thickness` counts high on a narrow ellipse.
 - Edge bumps are read on the ink, whatever path drew it. Where a stroke passes closer to itself
   than it is wide (a thin triangle, a hairpin, a loop), the two stretches are one piece of ink
   and a swell of that piece counts: 3 on a triangle about 2 pixels across and 55 long stroked
