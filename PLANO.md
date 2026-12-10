@@ -1,4 +1,4 @@
-# ai-draw — decisão 1: como estruturar a biblioteca vetorial com saída suave e pixel art
+# sara-draw — decisão 1: como estruturar a biblioteca vetorial com saída suave e pixel art
 
 **Bottom line** — um pacote Python só (monólito modular) com cinco camadas de import em
 sentido único (`geometry → grid → pixel | smooth → io`), a saída pixel feita primeiro e
@@ -6,8 +6,9 @@ governada por detectores de defeito no portão · inverte se a saída suave vira
 parte, com usuários que não querem a pixel (aí vale separar em dois pacotes).
 
 Decisões de 31/10 (do Mateus): Python; API em inglês; numpy + Pillow; GPL-3.0; nome
-`ai-draw` / `ai_draw`; tipos checados por basedpyright e Ruff; desenvolvimento por TDD
-(contrato em `AGENTS.md`). Ainda sem repositório. Ao fim da implementação, `/code-audit`.
+`ai-draw` / `ai_draw` (desde 10/12, `sara-draw` / `sara_draw`, ADR-0011); tipos checados por
+basedpyright e Ruff; desenvolvimento por TDD (contrato em `AGENTS.md`). Ainda sem repositório.
+Ao fim da implementação, `/code-audit`.
 
 ## O diferencial
 
@@ -29,13 +30,13 @@ fica com as formas médias e grandes, e os dois se compõem na mesma tela.
 | | Determinismo | regra de ofício: "mesmo resultado sempre" | mesma cena renderizada 2x (e em 2 processos) dá o mesmo hash de pixels |
 | | Testabilidade por agente | o código é escrito e verificado por agente | `uv run pytest` headless, sem rede, suíte inteira < 10 s |
 | | Legibilidade do erro visual | "o pixel artist vê o defeito, o teste tem de ver" | gabarito em mapa de caracteres: a falha imprime o desenho esperado e o obtido |
-| | Instalação simples | portfólio: quem testa instala e roda | `pip install ai-draw` sem compilador, em 3.11+, só wheels de numpy e Pillow |
+| | Instalação simples | portfólio: quem testa instala e roda | `pip install sara-draw` sem compilador, em 3.11+, só wheels de numpy e Pillow |
 | | Ciclo ao vivo | origem: "arte vetorial em tempo real" (MagmaDev) | cena de 256×256 redesenhada em < 200 ms após salvar o script |
 | | Proveniência limpa | o código de origem é privado, todos os direitos reservados | nenhum asset, paleta ou constante de jogo de origem no repositório (revisão a cada PR de exemplo) |
 
 ## Quantum atual
 
-Um só: o pacote `ai_draw`, instalado como biblioteca e CLI, sem dado próprio além dos
+Um só: o pacote `sara_draw`, instalado como biblioteca e CLI, sem dado próprio além dos
 arquivos que o usuário passa e recebe. Não há rede, serviço nem banco; nenhum driver de
 modularidade pede distribuir, então a conversa é só de módulos dentro do pacote.
 
@@ -56,7 +57,7 @@ modularidade pede distribuir, então a conversa é só de módulos dentro do pac
 | Opção | Ganha | Perde | Driver afetado | Viável? |
 |---|---|---|---|---|
 | Pacote único, camadas com fronteira testada | um `pip install`, um portão, refatorar entre camadas é barato | a saída suave carrega a pixel junto | ★ e testabilidade | sim, escolhida |
-| Dois pacotes (`ai-draw-core` + `ai-draw-pixel`) | quem quer só suave instala menos | dois releases, versões casadas, contrato público entre eles cedo demais | testabilidade, instalação | não: nenhum usuário pediu só a suave |
+| Dois pacotes (`sara-draw-core` + `sara-draw-pixel`) | quem quer só suave instala menos | dois releases, versões casadas, contrato público entre eles cedo demais | testabilidade, instalação | não: nenhum usuário pediu só a suave |
 | Desenhar com `ImageDraw` do Pillow e corrigir depois | menos código | os defeitos nascem fora do nosso controle; o L e o degrau já vêm feitos | ★ | não |
 | Núcleo em Lua (porte zero) chamado do Python | reaproveita 1.400 linhas | duas linguagens, runtime extra, contra a decisão "Python" | instalação | não: decisão tomada |
 
@@ -69,7 +70,7 @@ o tamanho da instalação (numpy ~20 MB + Pillow ~5 MB) para quem só quer gerar
 ## Arquitetura
 
 ```
-src/ai_draw/
+src/sara_draw/
   geometry/    Python puro, ponto flutuante, sem pixel
     path.py          move_to, line_to, quad_to, cubic_to, close, polygon, ellipse,
                      rect, rounded_rect, join, flatten
@@ -100,7 +101,7 @@ src/ai_draw/
     png.py           ler e gravar PNG
     scene.py         roda a cena (draw() -> Canvas), com a pasta dela importável
     live.py          vigia a cena, redesenha, o imv recarrega
-  cli.py       ai-draw render | watch | diff | palette
+  cli.py       sara-draw render | watch | diff | palette
 tests/<camada>/test_<modulo>.py · tests/architecture/ · tests/bench/
 docs/adr/
 ```
@@ -152,7 +153,7 @@ Importação permitida (ADR-0001, teste em `tests/architecture/`):
 | TDD | o relatório de cada tarefa traz a linha do vermelho (falha na asserção) antes do verde | manual, a cada tarefa | agente, conferido pelo Mateus | teste novo sem vermelho mostrado |
 | Testabilidade | duração da suíte | holística, contínua | CI | > 10 s |
 | Legibilidade por agente | arquivo ≤ 400 linhas, função ≤ 40, nomes genéricos proibidos | atômica, contínua | pytest | qualquer violação fora da lista de isenções com ADR |
-| Instalação | `uv build` + instalar a wheel num venv limpo e rodar `ai-draw render` num exemplo | holística, acionada | CI no release | falha de instalação ou de render |
+| Instalação | `uv build` + instalar a wheel num venv limpo e rodar `sara-draw render` num exemplo | holística, acionada | CI no release | falha de instalação ou de render |
 | Ciclo ao vivo | render de cena 256×256 medido na bancada | holística, acionada | à mão antes do release | > 200 ms |
 | Proveniência | revisão de todo PR que adiciona exemplo, paleta ou sprite | manual, a cada PR | Mateus | algo dos projetos de origem além do núcleo genérico |
 | Paridade do porte (fase 1) | cena de referência rodada no `luajit` local vs o mesmo desenho em Python | holística, acionada | à mão, fora do CI (fonte privada) | 1 pixel diferente |
@@ -162,14 +163,14 @@ Importação permitida (ADR-0001, teste em `tests/architecture/`):
 | Fase | Entrega | Pronto quando |
 |---|---|---|
 | 0 | Esqueleto: `uv`, ruff, basedpyright, pytest, `tests/architecture/`, AGENTS.md, ADRs | portão verde num pacote vazio; o teste de fronteira visto falhar com um import proibido de propósito |
-| 1 | geometry + `pixel/fill` + `io/png` + `ai-draw render` | paridade pixel a pixel com o Lua na cena de referência |
-| 2 | grid (canvas, rows, outline, compare) + `ai-draw watch` com imv | sprite de exemplo novo sai por `from_rows` |
+| 1 | geometry + `pixel/fill` + `io/png` + `sara-draw render` | paridade pixel a pixel com o Lua na cena de referência |
+| 2 | grid (canvas, rows, outline, compare) + `sara-draw watch` com imv | sprite de exemplo novo sai por `from_rows` |
 | 3 | `pixel/defects` + bancada + placar do antes | números de hoje gravados em `score.json` |
 | 4 | linha 1 px pixel-perfect, degraus regulares, curva simétrica | L e degrau irregular em 0 na bancada |
 | 5 | traço de N px por pincel, parte fina, limpeza | estrela em 1 componente, onda com espessura constante |
 | 6 | paleta: famílias, fusão, quantização | cor fora da paleta reprova |
 | 7 | smooth (cobertura exata, traço por offset) | coração e onda a ≤ 1/255 por canal do `FreeTypePen` |
-| 8 | portfólio: README com antes/depois (contra `skimage.draw` e o raster cru), galeria, exemplos novos, `ai-draw lint` | tudo gerado por `ai-draw render` |
+| 8 | portfólio: README com antes/depois (contra `skimage.draw` e o raster cru), galeria, exemplos novos, `sara-draw lint` | tudo gerado por `sara-draw render` |
 | 9 | `/code-audit` sobre o pacote inteiro | achados confirmados resolvidos ou registrados |
 
 A saída pixel vem antes da suave: é o driver ★, e a suave reaproveita a geometria pronta.
@@ -215,7 +216,7 @@ saídas. As suaves (cairo, Skia, AGG, Blend2D) sem AA só limiarizam; as de pixe
 skimage) não têm Bézier nem regras; as regras existem só como pincel de editor (Aseprite,
 Pixelorama) ou em pesquisa abandonada (Superpixelator, 2016). E **não existe validador
 reutilizável de regras de pixel art**: o `pixel/defects` pode ser exposto como produto
-(`ai-draw lint sprite.png`), funcionando até em arte feita à mão ou por IA.
+(`sara-draw lint sprite.png`), funcionando até em arte feita à mão ou por IA.
 
 ## Fontes
 
@@ -224,6 +225,10 @@ git. Ideia: vídeo do MagmaDev (YouTube CZ1IU-SkgTE,
 14/10/2026), vetor suave em tempo de execução, sem código mostrado.
 
 ## Estado
+
+Desde 10/12 (ADR-0011) a distribuição, o import e o comando se chamam `sara-draw` /
+`sara_draw`. O registro abaixo, como os ADRs 0001 a 0010, fica com o nome da época: onde ele
+diz `ai-draw` ou `ai_draw`, leia `sara-draw` e `sara_draw`.
 
 - Fase 0 (31/10): esqueleto, portão e oito fitness functions em `tests/architecture/`.
 - Fase 1 (31/10): `geometry` (path, transform), `grid` (canvas, rows), `pixel` (fill, stroke,
@@ -562,7 +567,8 @@ auditoria desse diff pediu três testes (tamanho e fator não finitos, altura in
 em `swappable`) e a correção dos números abaixo. Ficam:
 - decisão do Mateus: a versão é `0.0.0` e não há tag, então não dá para fixar uma versão na
   instalação; o pacote e o comando são `ai-draw` e o repositório é `sara-draw`; o repositório
-  está sem descrição no GitHub;
+  está sem descrição no GitHub (resolvido em 09/12 e 10/12: descrição em inglês e, pelo
+  ADR-0011, pacote, import e comando `sara-draw`; a versão segue `0.0.0` até a 0.1.0);
 - resolvido em 07/12: o `lint` de um PNG ampliado contava cada pixel da arte como um bloco (o
   anel do README a 8x: espessura de 9.216). `--scale N` lê um pixel por bloco, por
   `Canvas.reduced`, que recusa a figura que não é uma ampliação (bloco de duas cores, tamanho

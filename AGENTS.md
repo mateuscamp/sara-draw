@@ -1,4 +1,4 @@
-# ai-draw
+# sara-draw
 
 Biblioteca de desenho vetorial em Python com saída suave e saída pixel art pixel-perfect.
 Arquitetura: monólito modular, um pacote · Quantum: 1. ADRs em `docs/adr/`, plano em `PLANO.md`.
@@ -9,12 +9,12 @@ Arquitetura: monólito modular, um pacote · Quantum: 1. ADRs em `docs/adr/`, pl
 - Testes: `uv run pytest` — headless, sem rede, suíte inteira < 10 s.
 - Portão: `make check` (`scripts/portao.sh`). Rode antes de dizer "pronto" e mostre a saída;
   o hook Stop roda o mesmo com `--rapido`, e o CI o completo (ADR-0005).
-- Ver uma cena (a partir da fase 1): `uv run ai-draw render <cena.py> --scale 10`; ao vivo
-  (fase 2): `uv run ai-draw watch <cena.py>`; cores: `uv run ai-draw palette <cena.py> --near 10`.
+- Ver uma cena (a partir da fase 1): `uv run sara-draw render <cena.py> --scale 10`; ao vivo
+  (fase 2): `uv run sara-draw watch <cena.py>`; cores: `uv run sara-draw palette <cena.py> --near 10`.
 - Exemplos em `examples/pixel/` (com `PALETTE` fechada: cor fora reprova) e `examples/smooth/`.
-- `ai-draw lint <png|cena> --line '#rrggbb'`: defeitos de pixel art de qualquer imagem.
+- `sara-draw lint <png|cena> --line '#rrggbb'`: defeitos de pixel art de qualquer imagem.
 - README: a imagem e a tabela vêm de `docs/gallery/`; mudou a saída, rode
-  `uv run ai-draw render docs/gallery/compare.py --scale 4` e `uv run python docs/gallery/scores.py`
+  `uv run sara-draw render docs/gallery/compare.py --scale 4` e `uv run python docs/gallery/scores.py`
   e cole a tabela (`tests/test_gallery.py` reprova o que estiver velho).
 - Fitness functions: `tests/architecture/test_architecture.py`. Regra nova nasce com o teste
   que a mostra pegando uma violação plantada, visto falhar antes.
@@ -33,7 +33,7 @@ Arquitetura: monólito modular, um pacote · Quantum: 1. ADRs em `docs/adr/`, pl
   `tests/support/freetype_oracle.py` (o fontTools não tem tipos).
 - Pixel (x, y) amostrado em (x + 0,5, y + 0,5); intervalo semiaberto em y; y para baixo.
 - Saída pixel: alfa só 0 ou 255.
-- Import sempre absoluto (`from ai_draw.grid import canvas`); relativo reprova.
+- Import sempre absoluto (`from sara_draw.grid import canvas`); relativo reprova.
 - Fronteira nova, dependência nova ou mudança de convenção exige ADR antes do código.
 
 ## Proveniência e licença (ADR-0003, ADR-0004)
@@ -49,7 +49,7 @@ Arquitetura: monólito modular, um pacote · Quantum: 1. ADRs em `docs/adr/`, pl
 - Supressão só com regra e motivo na mesma linha: `# noqa: S603  # motivo: ...`,
   `# pyright: ignore[reportX]  # motivo: ...`; diretiva de arquivo com `# motivo:` na linha de cima.
   `cast` também é supressão: motivo na mesma linha.
-- Erro de entrada: levante da família `ai_draw.errors` (`GeometryError`, `ColorError`,
+- Erro de entrada: levante da família `sara_draw.errors` (`GeometryError`, `ColorError`,
   `CanvasError`, `SettingError`), com o valor recebido e o esperado. Proibido `except Exception`.
 - `Any` de biblioteca (json, tomllib, numpy) para na borda.
 - Dependência nova: `uv add`, com o que ela faz que a stdlib não faz e quem mantém, e ADR.
@@ -118,7 +118,7 @@ Arquitetura: monólito modular, um pacote · Quantum: 1. ADRs em `docs/adr/`, pl
 ## Testes
 
 - F.I.R.S.T. Disco só via `tmp_path`; nada de rede, relógio ou aleatório sem semente.
-- Caminhos previsíveis: `src/ai_draw/<camada>/<modulo>.py` ↔ `tests/<camada>/test_<modulo>.py`.
+- Caminhos previsíveis: `src/sara_draw/<camada>/<modulo>.py` ↔ `tests/<camada>/test_<modulo>.py`.
 - Propriedade (Hypothesis, ADR-0006): no arquivo de teste do módulo, com o perfil do
   `tests/conftest.py` (determinístico, sem banco). Vista falhar como qualquer teste; a que
   descreve o que já existe, com o defeito plantado. O contraexemplo encolhido vira `@example`
@@ -128,7 +128,7 @@ Arquitetura: monólito modular, um pacote · Quantum: 1. ADRs em `docs/adr/`, pl
 ## Estrutura
 
 ```
-src/ai_draw/
+src/sara_draw/
   errors/     DrawingError e família    (não importa nada)
   geometry/   path, transform, midline, turns  (Python puro)
   grid/       canvas, arrays, noise, rows, outline, compare, palette   (numpy)
