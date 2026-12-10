@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 import re
 
+import numpy as np
 import pytest
 
 from ai_draw.errors import ColorError, SettingError
@@ -98,6 +99,14 @@ def test_a_width_that_is_not_an_integer_is_refused_as_the_width_of_a_line(width:
     expected = re.escape(f"width={width!r}, expected an integer >= 1")
     with pytest.raises(SettingError, match=expected):
         _ = lint(bar, line=INK, width=width)  # pyright: ignore[reportArgumentType]  # motivo: the bad value is the point
+
+
+def test_every_count_is_a_python_int_with_a_numpy_width() -> None:
+    # Audit A8 (09/12): thickness summed numpy booleans and answered np.int64 for a Finding.count.
+    bar = from_rows(["kkkkkk"] * 2, {"k": INK})
+    width = np.int64(2)
+    findings = lint(bar, line=INK, width=width)  # pyright: ignore[reportArgumentType]  # motivo: the numpy integer is the point
+    assert {f.check: type(f.count).__name__ for f in findings if type(f.count) is not int} == {}
 
 
 def test_an_empty_canvas_is_clean() -> None:

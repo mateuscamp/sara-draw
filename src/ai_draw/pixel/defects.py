@@ -21,6 +21,7 @@ They read a set of cells, ``(x, y)`` pairs, which ``cells_of`` takes from a canv
 from __future__ import annotations
 
 import itertools
+import operator
 from collections import Counter
 from numbers import Integral
 from typing import TYPE_CHECKING, cast
@@ -168,12 +169,14 @@ def thickness_defects(cells: Cells, width: int) -> int:
     if width < 1:
         message = f"width={width!r}, expected an integer >= 1"
         raise SettingError(message)
+    # A numpy width would wrap around at width + 1 and sum numpy booleans (audit A5, A8).
+    size = operator.index(width)
     rows, columns = run_lengths(cells, by_rows=True), run_lengths(cells, by_rows=False)
     thin = 0
     for cell in cells:
-        across = [n for n in (rows[cell], columns[cell]) if n <= width + 1]
-        thin += bool(across) and max(across) < width
-    return thin + len(_covered_by_blocks(cells, width + 1))
+        across = [n for n in (rows[cell], columns[cell]) if n <= size + 1]
+        thin += bool(across) and max(across) < size
+    return thin + len(_covered_by_blocks(cells, size + 1))
 
 
 def wobble(cells: Cells, width: int) -> int:
@@ -255,7 +258,9 @@ def edge_bumps(cells: Cells, width: int) -> int:
         # int: a numpy integer is a width, as wobble and thickness_defects take it (review R1).
         message = f"width={width!r}, expected an integer >= {_SWELL_FROM}"
         raise SettingError(message)
-    return _edge_bumps_on(cells, width, by_rows=True) + _edge_bumps_on(cells, width, by_rows=False)
+    # A numpy width would wrap around at width + 1 (audit A5): the reading takes a Python int.
+    size = int(given)
+    return _edge_bumps_on(cells, size, by_rows=True) + _edge_bumps_on(cells, size, by_rows=False)
 
 
 def _mirror_offset(axis: float, name: str) -> int:

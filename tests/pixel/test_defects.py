@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 import re
 import time
+from collections.abc import Callable
 
 import numpy as np
 import pytest
@@ -248,6 +249,26 @@ def test_edge_bumps_takes_a_numpy_integer_as_wobble_and_thickness_do() -> None:
     bumped = cells("..##..", "######", "######")
     width = np.int64(2)
     assert edge_bumps(bumped, width) == 1  # pyright: ignore[reportArgumentType]  # motivo: the numpy integer is the point
+
+
+# The edge needs flanks longer than width + 1 = 128 to run along; the thickness only a bar.
+LONG_BUMPED_BAR = frozenset((x, y) for x in range(300) for y in range(1, 4)) | {(150, 0), (151, 0)}
+
+
+@pytest.mark.parametrize(
+    ("detector", "drawing", "small", "same"),
+    [
+        (thickness_defects, cells("######", "######"), np.uint8(255), 255),
+        (edge_bumps, LONG_BUMPED_BAR, np.int8(127), 127),
+    ],
+)
+def test_a_small_numpy_width_counts_as_the_python_int_it_holds(
+    detector: Callable[[Cells, int], int], drawing: Cells, small: np.uint8 | np.int8, same: int
+) -> None:
+    # Audit A5 (09/12): width + 1 wrapped around in the numpy type, and 255 counted 0. The gate
+    # turns numpy's overflow warning into an error; off here, so the count itself is compared.
+    with np.errstate(over="ignore"):
+        assert detector(drawing, small) == detector(drawing, same)  # pyright: ignore[reportArgumentType]  # motivo: the numpy integer is the point
 
 
 @pytest.mark.parametrize("width", [0, -5])
