@@ -289,6 +289,18 @@ def make_package(tmp_path: Path, files: dict[str, str]) -> Path:
     return package_dir
 
 
+def second_packages(src: Path) -> list[str]:
+    """ADR-0011: Python under ``src`` outside the package, as an ``ai_draw`` kept beside it.
+
+    It reads .py files and not folders, so a stale ``__pycache__`` left by the rename is no package.
+    """
+    return [
+        path.relative_to(src.parent).as_posix()
+        for path in python_files(src)
+        if path.relative_to(src).parts[0] != PACKAGE
+    ]
+
+
 def source_paths(root: Path = ROOT) -> list[Path]:
     """Every Python file of the repository, at the root or in any folder but the local ones."""
     return [

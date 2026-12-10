@@ -27,6 +27,7 @@ from architecture_rules import (
     make_package,
     name_violations,
     python_files,
+    second_packages,
     size_violations,
     source_paths,
     spdx_violations,
@@ -308,3 +309,20 @@ def test_disabled_test_rule_accepts_a_name_that_only_contains_test(tmp_path: Pat
 
 def test_no_test_is_switched_off() -> None:
     assert disabled_tests(python_files(ROOT / "tests")) == []
+
+
+# --- one name (ADR-0011) -----------------------------------------------------------------
+
+
+def test_package_rule_flags_a_second_package_beside_it(tmp_path: Path) -> None:
+    # Audit of the rename, 10/12: an ai_draw that re-exported sara_draw passed the whole suite.
+    _ = make_package(tmp_path / "src", {"__init__.py": ""})
+    old = tmp_path / "src" / "ai_draw"
+    old.mkdir()
+    _ = (old / "__init__.py").write_text("from sara_draw import *\n", encoding="utf-8")
+    _ = (tmp_path / "src" / "loose.py").write_text("", encoding="utf-8")
+    assert second_packages(tmp_path / "src") == ["src/ai_draw/__init__.py", "src/loose.py"]
+
+
+def test_src_holds_only_the_package() -> None:
+    assert second_packages(ROOT / "src") == []
