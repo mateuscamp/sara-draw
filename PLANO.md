@@ -610,10 +610,22 @@ em `swappable`) e a correção dos números abaixo. Ficam:
   espessura conta alto em elipse estreita: 1.956 em 32 de 220 elipses com 3 px;
 - aberto, preexistente (revisão de 09/12, R3): `wobble` e `thickness_defects` só recusam
   largura abaixo de 1, sem olhar o tipo. Numa barra de 6 por 2 (`c`, 12 células),
-  `wobble(c, 2.5)` dá 0, `thickness_defects(c, True)` dá 12, uma por célula, e
-  `thickness_defects(c, 2.5)` levanta `TypeError`, fora da família `DrawingError`. Pela CLI não
-  acontece (`--width` é inteiro), e o `lint` recusa antes. Corrigir é um `fix:` com a mesma
-  checagem do `edge_bumps`;
+  `thickness_defects(c, True)` dá 12, uma por célula, e `thickness_defects(c, 2.5)` levanta
+  `TypeError`, fora da família `DrawingError`. `wobble(c, 2.5)` dava 0 e, desde a conversão
+  da largura de 10/12, também levanta `TypeError`. Pela CLI não acontece (`--width` é inteiro),
+  e o `lint` recusa antes. Corrigir é um `fix:` com a mesma checagem do `edge_bumps`;
+- resolvido em 10/12 (auditorias de 09/12 e 10/12, A5, A8 e N1): largura numpy pequena dava a
+  volta em `width + 1` (`np.uint8(255)` contava 0) e a espessura devolvia `np.int64`. Agora
+  `edge_bumps`, `thickness_defects` e `wobble` leem a largura como `int` do Python, e o `lint`
+  confere a largura mesmo sem `line=`;
+- abertos, por decisão do Mateus de parar nas bordas patológicas (auditoria de 10/12): N2,
+  nenhum teste pega a conversão da largura na chamada de `_covered_by_blocks` da espessura
+  (pegar pede um bloco de tinta de 128² ou mais, lento demais para a suíte); N3, a conversão
+  mudou `thickness_defects(c, np.bool_(True))` neste ramo de 12 para `TypeError`, e o mesmo no
+  `wobble` (o `lint` recusa `np.bool_` antes, com `SettingError`); N4, nenhum teste fixa que
+  largura `float` na espessura e no `wobble` segue em `TypeError` (o mutante `int(width)`
+  aceitaria 2.5 como 2 e passa a suíte); N6, `np.array(2)` é aceito pela espessura e recusado
+  pelo `edge_bumps` (o `lint` recusa antes);
 - abertos, por decisão do Mateus de parar nas bordas patológicas (auditoria de 09/12, A6 e A7):
   `lint(width=-10**5000)` levanta `ValueError` ao montar a mensagem de recusa, porque o `repr`
   passa do limite padrão de 4300 dígitos do Python; `lint(line=..., width=10**30)` levanta
