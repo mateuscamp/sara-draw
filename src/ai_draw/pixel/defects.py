@@ -1,13 +1,20 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Defect detectors: the mistakes a pixel artist avoids, each counted as a number.
 
-They measure and never change a pixel, and are 0 on clean pixel art with two exceptions.
-``stray_cells`` also counts what keeping a wide circle's steps in order costs its place
-(ADR-0008). ``edge_bumps`` reads the ink and not the path that drew it: where a wide stroke
-passes closer to itself than it is wide (a thin triangle, a hairpin, a loop), the two stretches
-are one piece of ink, and it counts where that piece swells and comes back; a mark one pixel
-out on the side of a stem, like the flag of a "1", counts too (ADR-0010). The bench
-(``tests/bench``) holds the score of the rasterizer and only lets it go down.
+They measure and never change a pixel, and are meant to be 0 on clean pixel art. Where they
+are not, it is known:
+
+- ``stray_cells`` also counts what keeping a wide circle's steps in order costs its place
+  (ADR-0008);
+- ``edge_bumps`` reads the ink and not the path that drew it: where a wide stroke passes closer
+  to itself than it is wide (a thin triangle, a hairpin, a loop), the two stretches are one
+  piece of ink, and it counts where that piece swells and comes back; a mark one pixel out on
+  the side of a stem, 2 to ``width`` pixels tall (the flag of a "1"), counts 1 (ADR-0010);
+- ``wobble`` counts on some clean straight lines 2 pixels wide or more: near the diagonal the
+  width read across goes 2, 3, 2;
+- ``thickness_defects`` counts high on a narrow ellipse.
+
+The bench (``tests/bench``) holds the score of the rasterizer and only lets it go down.
 
 They read a set of cells, ``(x, y)`` pairs, which ``cells_of`` takes from a canvas, and
 ``stray_cells`` also the path those cells should follow:

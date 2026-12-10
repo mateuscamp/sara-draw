@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Lint a picture against the pixel artist's rules, whoever drew it: by hand, by an AI, or here.
 
-Every check is a count, 0 on clean pixel art but for edge bumps (below), so ``ai-draw lint`` can
-fail a build:
+Every check is a count, 0 on clean pixel art but for the known exceptions of the line checks
+(below), so ``ai-draw lint`` can fail a build:
 
 - half alpha: pixels neither transparent nor opaque (pixel art has no half tones);
 - loose pixels: opaque pixels with none of their eight neighbors opaque;
@@ -13,7 +13,9 @@ and, given the color of a line (the outline, say) and its width, the line checks
 one pixel wide and edge bumps when it is wider. Those read the ink of the line color: where the
 line passes closer to itself than it is wide, the two stretches count as one piece. Edge bumps
 then counts where that piece swells and comes back, and a mark one pixel out on the side of a
-stem (the flag of a "1") counts 1 even in clean art.
+stem, 2 to ``width`` pixels tall (the flag of a "1"), counts 1 even in clean art. Wobble also
+counts on some clean straight lines 2 pixels wide or more, and thickness on a narrow ellipse
+(``ai_draw.pixel.defects`` says where).
 
     >>> from ai_draw.grid.rows import from_rows
     >>> legend = {"k": (30, 20, 40, 255), "s": (230, 180, 140, 255)}
