@@ -609,10 +609,16 @@ em `swappable`) e a correção dos números abaixo. Ficam:
   leituras são curtas, o mesmo que o `edge_bumps` evita pedindo vizinhas de través. E a
   espessura conta alto em elipse estreita: 1.956 em 32 de 220 elipses com 3 px;
 - aberto, preexistente (revisão de 09/12, R3): `wobble` e `thickness_defects` só recusam
-  largura abaixo de 1, sem olhar o tipo. `wobble(c, 2.5)` dá 0, `thickness_defects(c, True)`
-  dá 14 e `thickness_defects(c, 2.5)` levanta `TypeError`, fora da família `DrawingError`. Pela
-  CLI não acontece (`--width` é inteiro), e o `lint` recusa antes. Corrigir é um `fix:` com a
-  mesma checagem do `edge_bumps`;
+  largura abaixo de 1, sem olhar o tipo. Numa barra de 6 por 2 (`c`, 12 células),
+  `wobble(c, 2.5)` dá 0, `thickness_defects(c, True)` dá 12, uma por célula, e
+  `thickness_defects(c, 2.5)` levanta `TypeError`, fora da família `DrawingError`. Pela CLI não
+  acontece (`--width` é inteiro), e o `lint` recusa antes. Corrigir é um `fix:` com a mesma
+  checagem do `edge_bumps`;
+- abertos, por decisão do Mateus de parar nas bordas patológicas (auditoria de 09/12, A6 e A7):
+  `lint(width=-10**5000)` levanta `ValueError` ao montar a mensagem de recusa, porque o `repr`
+  passa do limite padrão de 4300 dígitos do Python; `lint(line=..., width=10**30)` levanta
+  `OverflowError` na espessura. Os dois saem da família `DrawingError`. Pela CLI o primeiro
+  esbarra antes no `int` do argparse ("invalid int value"); o segundo chega, com traceback;
 - resolvido em 07/12: tamanho grande demais para a memória (`Canvas(2**40, 2**40)`,
   `Canvas(1e300, 1)`, `Canvas(10**7, 10**7)`) é `CanvasError`, e fator grande demais em
   `enlarged` é `SettingError`, com o erro do numpy encadeado (auditoria, P1);

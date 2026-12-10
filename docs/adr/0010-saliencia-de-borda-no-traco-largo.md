@@ -1,7 +1,10 @@
 # 0010 — A saliência de borda do traço largo é um inchaço que volta
 
-**Status:** Aceita (09/12, decisão do Mateus). Revisada depois do aceite, em 09/12, no commit
-`23f8c92` (seção "Correção de 09/12"); o texto revisado foi aceito pelo Mateus no mesmo dia.
+**Status:** Aceita (09/12, decisão do Mateus). Revisada depois do aceite em 09/12: no commit
+`23f8c92` (seção "Correção de 09/12", texto aceito pelo Mateus no mesmo dia), no `e2b1a29`
+(limites e decisões depois da revisão e da auditoria), no `744c969` (a exceção do `AGENTS.md`,
+o que a bancada pega, a espessura com 2 px) e no `2bb0064` (SHAs depois do rebase). Em 10/12, o
+commit que traz esta lista retitulou o parágrafo do zero em pixel art limpa.
 **Data:** 2026-12-09
 **Driver ★:** fidelidade às regras da pixel art
 
@@ -97,7 +100,7 @@ Gabaritos, com largura 2 (medidos no spike):
 saliência: 1   adiantado: 1   limpo: 0       toco de 2 px: 0
 ```
 
-**Por que é 0 em pixel art limpa.** O artista não engrossa um traço por um trecho mais curto que
+**Quando é 0 em pixel art limpa.** O artista não engrossa um traço por um trecho mais curto que
 a própria largura: ou as duas bordas andam juntas, ou a largura muda e fica. O que o detector
 conta é sempre tinta que pode sair sem o traço perder largura. A versão aceita deixava a regra
 do `AGENTS.md` ("todo detector é 0 em pixel art limpa, menos o `stray_cells`") sem exceção nova.
