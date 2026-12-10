@@ -101,6 +101,15 @@ def test_a_width_that_is_not_an_integer_is_refused_as_the_width_of_a_line(width:
         _ = lint(bar, line=INK, width=width)  # pyright: ignore[reportArgumentType]  # motivo: the bad value is the point
 
 
+@pytest.mark.parametrize("width", [1.5, True, 0])
+def test_a_bad_width_is_refused_even_without_a_line_color(width: float) -> None:
+    # Review (09/12): without line= the width went unchecked, and lint(width=1.5) passed clean.
+    bar = from_rows(["kkkkkk"] * 2, {"k": INK})
+    expected = re.escape(f"width={width!r}, expected an integer >= 1")
+    with pytest.raises(SettingError, match=expected):
+        _ = lint(bar, width=width)  # pyright: ignore[reportArgumentType]  # motivo: the bad value is the point
+
+
 def test_every_count_is_a_python_int_with_a_numpy_width() -> None:
     # Audit A8 (09/12): thickness summed numpy booleans and answered np.int64 for a Finding.count.
     bar = from_rows(["kkkkkk"] * 2, {"k": INK})

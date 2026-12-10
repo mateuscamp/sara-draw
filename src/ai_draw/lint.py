@@ -85,7 +85,6 @@ def _check_width(width: int) -> None:
 
 
 def _line(canvas: Canvas, color: Color, width: int) -> list[Finding]:
-    _check_width(width)
     cells = cells_of(canvas, color)
     if not cells:
         # A typo in the line color would zero every line check and pass as clean (audit A4).
@@ -110,6 +109,8 @@ def lint(
     canvas: Canvas, *, line: Color | None = None, width: int = 1, near: int = 10
 ) -> list[Finding]:
     """Check ``canvas``; ``line`` and ``width`` add the checks of a line of that color."""
+    # Checked with or without a line: a bad width passing clean would hide the typo (review).
+    _check_width(width)
     findings = [_half_alpha(canvas), _loose(canvas), _near(canvas, near)]
     if line is not None:
         findings.extend(_line(canvas, line, width))
