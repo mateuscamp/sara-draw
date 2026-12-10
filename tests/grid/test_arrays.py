@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
-from ai_draw.grid.arrays import blend
-from ai_draw.grid.canvas import Canvas
+from sara_draw.grid.arrays import blend
+from sara_draw.grid.canvas import Canvas
 
 
 def test_coverage_too_small_to_show_leaves_the_pixel_untouched() -> None:

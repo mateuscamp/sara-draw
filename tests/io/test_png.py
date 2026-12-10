@@ -6,8 +6,8 @@ from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 from PIL import Image
 
-from ai_draw.grid.canvas import Canvas
-from ai_draw.io.png import read_png, write_png
+from sara_draw.grid.canvas import Canvas
+from sara_draw.io.png import read_png, write_png
 
 
 def test_png_round_trip_keeps_every_channel(tmp_path: Path) -> None:

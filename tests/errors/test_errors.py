@@ -3,16 +3,16 @@ from collections.abc import Callable
 
 import pytest
 
-from ai_draw.errors import CanvasError, ColorError, DrawingError, GeometryError, SettingError
-from ai_draw.geometry.path import Path, polygon, rect
-from ai_draw.grid.canvas import Canvas
-from ai_draw.grid.noise import speckle
-from ai_draw.grid.palette import parse_hex
-from ai_draw.grid.rows import from_rows
-from ai_draw.io.scene import SceneError
-from ai_draw.pixel import stroke as pixel_stroke
-from ai_draw.pixel.fill import spans
-from ai_draw.smooth import stroke as smooth_stroke
+from sara_draw.errors import CanvasError, ColorError, DrawingError, GeometryError, SettingError
+from sara_draw.geometry.path import Path, polygon, rect
+from sara_draw.grid.canvas import Canvas
+from sara_draw.grid.noise import speckle
+from sara_draw.grid.palette import parse_hex
+from sara_draw.grid.rows import from_rows
+from sara_draw.io.scene import SceneError
+from sara_draw.pixel import stroke as pixel_stroke
+from sara_draw.pixel.fill import spans
+from sara_draw.smooth import stroke as smooth_stroke
 
 INK = (20, 20, 20, 255)
 

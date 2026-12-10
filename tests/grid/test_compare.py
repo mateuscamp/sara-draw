@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-only
 import pytest
 
-from ai_draw.errors import ColorError
-from ai_draw.grid.canvas import Canvas, Color
-from ai_draw.grid.compare import diff, recolor
-from ai_draw.grid.rows import from_rows, to_rows
+from sara_draw.errors import ColorError
+from sara_draw.grid.canvas import Canvas, Color
+from sara_draw.grid.compare import diff, recolor
+from sara_draw.grid.rows import from_rows, to_rows
 
 RED: Color = (200, 30, 30, 255)
 BLUE: Color = (30, 30, 200, 255)

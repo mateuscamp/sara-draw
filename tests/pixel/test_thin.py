@@ -16,14 +16,14 @@ import pytest
 from hypothesis import assume, example, given
 from hypothesis import strategies as st
 
-from ai_draw.geometry.midline import midline
-from ai_draw.geometry.path import Path, Point, ellipse, polygon, rect
-from ai_draw.geometry.transform import Transform
-from ai_draw.grid.canvas import Canvas, Color
-from ai_draw.pixel.defects import Cells, cells_of, components, l_corners, wobble
-from ai_draw.pixel.fill import FillRule, Span, fill, spans
-from ai_draw.pixel.thin import thin_parts
-from ai_draw.smooth.stroke import stroke_outline
+from sara_draw.geometry.midline import midline
+from sara_draw.geometry.path import Path, Point, ellipse, polygon, rect
+from sara_draw.geometry.transform import Transform
+from sara_draw.grid.canvas import Canvas, Color
+from sara_draw.pixel.defects import Cells, cells_of, components, l_corners, wobble
+from sara_draw.pixel.fill import FillRule, Span, fill, spans
+from sara_draw.pixel.thin import thin_parts
+from sara_draw.smooth.stroke import stroke_outline
 
 INK: Color = (20, 20, 20, 255)
 SIZE = 40

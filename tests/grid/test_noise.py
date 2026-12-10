@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-only
 import pytest
 
-from ai_draw.grid.canvas import Canvas, Color
-from ai_draw.grid.noise import speckle
-from ai_draw.grid.rows import to_rows
+from sara_draw.grid.canvas import Canvas, Color
+from sara_draw.grid.noise import speckle
+from sara_draw.grid.rows import to_rows
 
 RED: Color = (200, 30, 30, 255)
 BLUE: Color = (30, 30, 200, 255)

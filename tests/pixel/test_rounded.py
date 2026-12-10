@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-only
 import pytest
 
-from ai_draw.errors import ColorError
-from ai_draw.grid.canvas import Canvas, Color
-from ai_draw.grid.rows import to_rows
-from ai_draw.pixel.rounded import fill_rounded_rect
+from sara_draw.errors import ColorError
+from sara_draw.grid.canvas import Canvas, Color
+from sara_draw.grid.rows import to_rows
+from sara_draw.pixel.rounded import fill_rounded_rect
 
 INK: Color = (20, 20, 20, 255)
 LEGEND = {"#": INK}

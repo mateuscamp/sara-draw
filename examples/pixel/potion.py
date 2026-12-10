@@ -4,14 +4,14 @@
 Small detail is where no rule replaces choosing each pixel, so the map is the drawing; the
 library only adds the one-pixel outline around the silhouette::
 
-    uv run ai-draw render examples/pixel/potion.py --scale 10
-    uv run ai-draw watch examples/pixel/potion.py --scale 10
+    uv run sara-draw render examples/pixel/potion.py --scale 10
+    uv run sara-draw watch examples/pixel/potion.py --scale 10
 """
 
-from ai_draw.grid.canvas import Canvas, Color
-from ai_draw.grid.outline import outline
-from ai_draw.grid.palette import Family, Palette
-from ai_draw.grid.rows import from_rows
+from sara_draw.grid.canvas import Canvas, Color
+from sara_draw.grid.outline import outline
+from sara_draw.grid.palette import Family, Palette
+from sara_draw.grid.rows import from_rows
 
 # The closed palette: every color the bottle may use, by material and role.
 INK = Family.of("ink", ["221c28 outline"])

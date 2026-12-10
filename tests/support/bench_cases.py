@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""The fixed bench: shapes judged by the craft rules, measured by ``ai_draw.pixel.defects``.
+"""The fixed bench: shapes judged by the craft rules, measured by ``sara_draw.pixel.defects``.
 
 Every metric is 0 on clean pixel art. ``measure()`` gives the score that
 ``tests/bench/score.json`` records; a later phase that improves the rasterizer lowers it.
@@ -12,10 +12,10 @@ import math
 from collections import Counter
 from typing import TYPE_CHECKING
 
-from ai_draw.geometry.path import Path, Point, ellipse, polygon, rect
-from ai_draw.geometry.transform import Transform
-from ai_draw.grid.canvas import Canvas, Color
-from ai_draw.pixel.defects import (
+from sara_draw.geometry.path import Path, Point, ellipse, polygon, rect
+from sara_draw.geometry.transform import Transform
+from sara_draw.grid.canvas import Canvas, Color
+from sara_draw.pixel.defects import (
     Cells,
     abrupt_steps,
     asymmetric_cells,
@@ -29,8 +29,8 @@ from ai_draw.pixel.defects import (
     uneven_steps,
     wobble,
 )
-from ai_draw.pixel.fill import FillRule, fill
-from ai_draw.pixel.stroke import stroke
+from sara_draw.pixel.fill import FillRule, fill
+from sara_draw.pixel.stroke import stroke
 
 if TYPE_CHECKING:
     from collections.abc import Callable

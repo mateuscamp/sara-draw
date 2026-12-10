@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: GPL-3.0-only
-from ai_draw.geometry.path import Path, polygon
-from ai_draw.grid.canvas import Canvas, Color
-from ai_draw.pixel.defects import cells_of
-from ai_draw.pixel.fill import fill
-from ai_draw.pixel.line import line_cells
-from ai_draw.pixel.runs import Stretch
-from ai_draw.pixel.soften import soften
-from ai_draw.pixel.stroke import stroke
+from sara_draw.geometry.path import Path, polygon
+from sara_draw.grid.canvas import Canvas, Color
+from sara_draw.pixel.defects import cells_of
+from sara_draw.pixel.fill import fill
+from sara_draw.pixel.line import line_cells
+from sara_draw.pixel.runs import Stretch
+from sara_draw.pixel.soften import soften
+from sara_draw.pixel.stroke import stroke
 
 INK: Color = (20, 20, 20, 255)
 

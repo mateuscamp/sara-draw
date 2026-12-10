@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-only
 import pytest
 
-from ai_draw.errors import SettingError
-from ai_draw.grid.canvas import CLEAR, Canvas, Color
-from ai_draw.grid.palette import (
+from sara_draw.errors import SettingError
+from sara_draw.grid.canvas import CLEAR, Canvas, Color
+from sara_draw.grid.palette import (
     ColorUse,
     Family,
     Palette,
@@ -15,7 +15,7 @@ from ai_draw.grid.palette import (
     parse_hex,
     to_hex,
 )
-from ai_draw.grid.rows import from_rows
+from sara_draw.grid.rows import from_rows
 
 RED: Color = (200, 40, 40, 255)
 RED_SHADE: Color = (140, 20, 30, 255)

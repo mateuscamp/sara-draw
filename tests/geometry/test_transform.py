@@ -6,8 +6,8 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from ai_draw.errors import GeometryError
-from ai_draw.geometry.transform import Transform
+from sara_draw.errors import GeometryError
+from sara_draw.geometry.transform import Transform
 
 
 def test_translate_moves_the_point() -> None:

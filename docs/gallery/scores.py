@@ -3,10 +3,10 @@
 
 - skimage.draw: a classic raster library (Bresenham line and circle, Bezier, polygon fill);
   it has no stroke width, so its wave is one pixel wide and is not counted.
-- raw raster: the stroke outline of ai-draw filled by sampling pixel centers, with no rule:
+- raw raster: the stroke outline of sara-draw filled by sampling pixel centers, with no rule:
   what a vector library gives with antialiasing switched off.
-- ai-draw pixel: the pixel output.
-- ai-draw smooth: the smooth output, in the picture only; it has no pixel defects to count.
+- sara-draw pixel: the pixel output.
+- sara-draw smooth: the smooth output, in the picture only; it has no pixel defects to count.
 
 Print the README table::
 
@@ -21,11 +21,11 @@ from typing import Literal, SupportsInt
 
 from skimage import draw as skdraw
 
-from ai_draw.geometry.path import FillRule, Path, ellipse, polygon
-from ai_draw.grid.canvas import Canvas, Color
-from ai_draw.pixel import fill as pixel_fill
-from ai_draw.pixel import stroke as pixel_stroke
-from ai_draw.pixel.defects import (
+from sara_draw.geometry.path import FillRule, Path, ellipse, polygon
+from sara_draw.grid.canvas import Canvas, Color
+from sara_draw.pixel import fill as pixel_fill
+from sara_draw.pixel import stroke as pixel_stroke
+from sara_draw.pixel.defects import (
     Cells,
     cells_of,
     components,
@@ -34,14 +34,14 @@ from ai_draw.pixel.defects import (
     uneven_steps,
     wobble,
 )
-from ai_draw.smooth import coverage as smooth_fill
-from ai_draw.smooth import stroke as smooth_stroke
-from ai_draw.smooth.stroke import stroke_outline
+from sara_draw.smooth import coverage as smooth_fill
+from sara_draw.smooth import stroke as smooth_stroke
+from sara_draw.smooth.stroke import stroke_outline
 
 Engine = Literal["skimage", "raw", "pixel", "smooth"]
 ENGINES: tuple[Engine, ...] = ("skimage", "raw", "pixel", "smooth")
 COUNTED: tuple[Engine, ...] = ("skimage", "raw", "pixel")
-NAMES = {"skimage": "skimage.draw", "raw": "raw raster", "pixel": "ai-draw pixel"}
+NAMES = {"skimage": "skimage.draw", "raw": "raw raster", "pixel": "sara-draw pixel"}
 INK: Color = (240, 230, 210, 255)
 BACK: Color = (30, 34, 48, 255)
 
@@ -121,7 +121,7 @@ def star(engine: Engine) -> Canvas:
     points = [(16 + 14 * math.cos(a), 16 + 14 * math.sin(a)) for a in tips]
     canvas = blank(32, 32)
     if engine == "skimage":
-        # skimage samples pixel (x, y) at the point (x, y); ai-draw at (x + 0.5, y + 0.5)
+        # skimage samples pixel (x, y) at the point (x, y); sara-draw at (x + 0.5, y + 0.5)
         rows = [y - 0.5 for _, y in points]
         columns = [x - 0.5 for x, _ in points]
         _paint(canvas, *skdraw.polygon(rows, columns, (32, 32)))  # pyright: ignore[reportUnknownMemberType, reportUnknownArgumentType]  # motivo: skimage ships no types

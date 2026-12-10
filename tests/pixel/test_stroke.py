@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: GPL-3.0-only
 import pytest
 
-from ai_draw.errors import ColorError
-from ai_draw.geometry.path import Path, ellipse
-from ai_draw.grid.canvas import Canvas, Color
-from ai_draw.grid.rows import to_rows
-from ai_draw.pixel.defects import (
+from sara_draw.errors import ColorError
+from sara_draw.geometry.path import Path, ellipse
+from sara_draw.grid.canvas import Canvas, Color
+from sara_draw.grid.rows import to_rows
+from sara_draw.pixel.defects import (
     asymmetric_cells,
     cells_of,
     components,
@@ -14,7 +14,7 @@ from ai_draw.pixel.defects import (
     thickness_defects,
     wobble,
 )
-from ai_draw.pixel.stroke import stroke
+from sara_draw.pixel.stroke import stroke
 
 INK: Color = (20, 20, 20, 255)
 LEGEND = {"#": INK}

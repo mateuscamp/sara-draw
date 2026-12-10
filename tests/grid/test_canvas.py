@@ -6,9 +6,9 @@ from fractions import Fraction
 import numpy as np
 import pytest
 
-from ai_draw.errors import CanvasError, SettingError
-from ai_draw.grid.canvas import CLEAR, Canvas, Color
-from ai_draw.grid.rows import from_rows, to_rows
+from sara_draw.errors import CanvasError, SettingError
+from sara_draw.grid.canvas import CLEAR, Canvas, Color
+from sara_draw.grid.rows import from_rows, to_rows
 
 RED: Color = (255, 0, 0, 255)
 BLUE: Color = (0, 0, 255, 255)

@@ -5,17 +5,17 @@ No pixel here is placed by hand: a disc, a crescent of shadow, a star, a glint a
 one-pixel rim, all paths. The pixel output keeps the rim free of L corners and mirrored, and
 every color comes from the closed palette::
 
-    uv run ai-draw render examples/pixel/coin.py --scale 10
-    uv run ai-draw lint examples/pixel/coin.py --line '#26202e'
+    uv run sara-draw render examples/pixel/coin.py --scale 10
+    uv run sara-draw lint examples/pixel/coin.py --line '#26202e'
 """
 
 import math
 
-from ai_draw.geometry.path import Path, ellipse, polygon
-from ai_draw.grid.canvas import Canvas, Color
-from ai_draw.grid.palette import Family, Palette
-from ai_draw.pixel.fill import fill
-from ai_draw.pixel.stroke import stroke
+from sara_draw.geometry.path import Path, ellipse, polygon
+from sara_draw.grid.canvas import Canvas, Color
+from sara_draw.grid.palette import Family, Palette
+from sara_draw.pixel.fill import fill
+from sara_draw.pixel.stroke import stroke
 
 INK = Family.of("ink", ["26202e outline"])
 GOLD = Family.of("gold", ["e8b13c base", "b97a26 shadow, bottom right", "fbe58a light"])

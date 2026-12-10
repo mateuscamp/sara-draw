@@ -3,10 +3,10 @@ from collections.abc import Callable
 
 import pytest
 
-from ai_draw.errors import ColorError
-from ai_draw.grid.canvas import Canvas, Color
-from ai_draw.grid.outline import outline, outlined
-from ai_draw.grid.rows import from_rows, to_rows
+from sara_draw.errors import ColorError
+from sara_draw.grid.canvas import Canvas, Color
+from sara_draw.grid.outline import outline, outlined
+from sara_draw.grid.rows import from_rows, to_rows
 
 INK: Color = (30, 20, 40, 255)
 SKIN: Color = (230, 180, 140, 255)

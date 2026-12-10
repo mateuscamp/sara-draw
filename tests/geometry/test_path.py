@@ -4,9 +4,9 @@ from collections.abc import Callable
 
 import pytest
 
-from ai_draw.errors import GeometryError
-from ai_draw.geometry.path import Contour, Path, ellipse, polygon, rect
-from ai_draw.geometry.transform import Transform
+from sara_draw.errors import GeometryError
+from sara_draw.geometry.path import Contour, Path, ellipse, polygon, rect
+from sara_draw.geometry.transform import Transform
 
 
 def only_contour(path: Path) -> Contour:

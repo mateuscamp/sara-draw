@@ -3,12 +3,12 @@ import math
 
 import pytest
 
-from ai_draw.errors import SettingError
-from ai_draw.geometry.path import Path, Point, ellipse
-from ai_draw.smooth.coverage import coverage
-from ai_draw.smooth.stroke import stroke_outline
 from bench_cases import wave
 from freetype_oracle import freetype_coverage
+from sara_draw.errors import SettingError
+from sara_draw.geometry.path import Path, Point, ellipse
+from sara_draw.smooth.coverage import coverage
+from sara_draw.smooth.stroke import stroke_outline
 
 ONE_STEP = 1 / 255
 

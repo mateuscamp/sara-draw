@@ -21,10 +21,10 @@ from typing import TYPE_CHECKING, assert_never
 import numpy as np
 from fontTools.pens.freetypePen import FreeTypePen
 
-from ai_draw.geometry.transform import Transform
+from sara_draw.geometry.transform import Transform
 
 if TYPE_CHECKING:
-    from ai_draw.geometry.path import CommandKind, Path
+    from sara_draw.geometry.path import CommandKind, Path
 
 
 SUPERSAMPLE = 32
@@ -49,7 +49,7 @@ def _rasterize(path: Path, width: int, height: int, *, evenodd: bool) -> list[li
     pen = FreeTypePen(None)
     left_open = False
     for command in path.commands:
-        # FreeType closes a contour before the next starts; ai-draw fills every contour closed.
+        # FreeType closes a contour before the next starts; sara-draw fills every contour closed.
         if command.kind == "move" and left_open:
             pen.closePath()
         flipped = [(x, height - y) for x, y in command.points]

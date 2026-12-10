@@ -4,9 +4,9 @@ import math
 from hypothesis import example, given
 from hypothesis import strategies as st
 
-from ai_draw.geometry.path import Path, Point, ellipse
-from ai_draw.geometry.turns import inflections
 from bench_cases import flower
+from sara_draw.geometry.path import Path, Point, ellipse
+from sara_draw.geometry.turns import inflections
 
 # Turns right at (2, 0) and left at (3, 1): one change of way, between those two points.
 S_BEND: list[Point] = [(0, 0), (2, 0), (3, 1), (5, 1)]

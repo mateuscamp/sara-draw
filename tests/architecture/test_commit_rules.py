@@ -15,7 +15,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 _EVIDENCE = "Comando: uv run pytest\nVermelho: assert 1 == 0\nVerde: 10 passed"
-_SOURCE = "src/ai_draw/pixel/line.py"
+_SOURCE = "src/sara_draw/pixel/line.py"
 _TEST = "tests/pixel/test_line.py"
 
 

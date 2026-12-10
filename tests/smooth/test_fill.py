@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
-from ai_draw.geometry.path import rect
-from ai_draw.grid.canvas import Canvas, Color
-from ai_draw.smooth.coverage import fill
+from sara_draw.geometry.path import rect
+from sara_draw.grid.canvas import Canvas, Color
+from sara_draw.smooth.coverage import fill
 
 ORANGE: Color = (200, 100, 50, 255)
 

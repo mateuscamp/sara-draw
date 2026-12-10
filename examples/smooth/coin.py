@@ -4,16 +4,16 @@
 The smooth output gives every edge pixel the share of its area inside the shape, so the
 same geometry reads as vector art instead of pixel art::
 
-    uv run ai-draw render examples/smooth/coin.py
+    uv run sara-draw render examples/smooth/coin.py
 """
 
 import math
 
-from ai_draw.geometry.path import Path, ellipse, polygon
-from ai_draw.geometry.transform import Transform
-from ai_draw.grid.canvas import Canvas, Color
-from ai_draw.smooth.coverage import fill
-from ai_draw.smooth.stroke import stroke
+from sara_draw.geometry.path import Path, ellipse, polygon
+from sara_draw.geometry.transform import Transform
+from sara_draw.grid.canvas import Canvas, Color
+from sara_draw.smooth.coverage import fill
+from sara_draw.smooth.stroke import stroke
 
 INK: Color = (38, 32, 46, 255)
 GOLD: Color = (232, 177, 60, 255)

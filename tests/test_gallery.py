@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from ai_draw.io.png import read_png
-from ai_draw.io.scene import load_scene
+from sara_draw.io.png import read_png
+from sara_draw.io.scene import load_scene
 
 ROOT = Path(__file__).resolve().parents[1]
 README = ROOT / "README.md"
@@ -19,7 +19,7 @@ COMPARE_SCALE = 4
 def test_the_comparison_picture_is_up_to_date() -> None:
     fresh = load_scene(GALLERY / "compare.py").enlarged(COMPARE_SCALE)
     committed = GALLERY / "compare.png"
-    assert committed.exists(), "run: uv run ai-draw render docs/gallery/compare.py --scale 4"
+    assert committed.exists(), "run: uv run sara-draw render docs/gallery/compare.py --scale 4"
     assert read_png(committed).same_pixels(fresh), "rerun the render command and commit"
 
 

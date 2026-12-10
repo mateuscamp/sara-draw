@@ -7,13 +7,13 @@ import pytest
 from hypothesis import assume, example, given
 from hypothesis import strategies as st
 
-from ai_draw.errors import ColorError
-from ai_draw.geometry.path import Path, Point, ellipse, polygon, rect
-from ai_draw.grid.canvas import Canvas, Color
-from ai_draw.grid.rows import to_rows
-from ai_draw.pixel.defects import cells_of, components, l_corners, orphans, wobble
-from ai_draw.pixel.fill import FillRule, Span, fill, spans
-from ai_draw.smooth.stroke import stroke_outline
+from sara_draw.errors import ColorError
+from sara_draw.geometry.path import Path, Point, ellipse, polygon, rect
+from sara_draw.grid.canvas import Canvas, Color
+from sara_draw.grid.rows import to_rows
+from sara_draw.pixel.defects import cells_of, components, l_corners, orphans, wobble
+from sara_draw.pixel.fill import FillRule, Span, fill, spans
+from sara_draw.smooth.stroke import stroke_outline
 
 INK: Color = (20, 20, 20, 255)
 LEGEND = {"#": INK}

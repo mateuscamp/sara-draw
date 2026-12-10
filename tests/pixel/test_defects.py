@@ -6,10 +6,10 @@ from collections.abc import Callable
 import numpy as np
 import pytest
 
-from ai_draw.errors import SettingError
-from ai_draw.grid.canvas import Color
-from ai_draw.grid.rows import from_rows
-from ai_draw.pixel.defects import (
+from sara_draw.errors import SettingError
+from sara_draw.grid.canvas import Color
+from sara_draw.grid.rows import from_rows
+from sara_draw.pixel.defects import (
     Cells,
     abrupt_steps,
     asymmetric_cells,

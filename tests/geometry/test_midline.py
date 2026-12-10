@@ -4,9 +4,9 @@ import math
 
 import pytest
 
-from ai_draw.geometry.midline import distance_to_line, midline, straightened
-from ai_draw.geometry.path import Path, Point, ellipse, polygon, rect
 from bands import ARC_BAND, S_BAND
+from sara_draw.geometry.midline import distance_to_line, midline, straightened
+from sara_draw.geometry.path import Path, Point, ellipse, polygon, rect
 
 
 def _points(path: Path) -> tuple[Point, ...]:
@@ -82,7 +82,7 @@ def test_a_shape_as_wide_as_the_width_has_no_middle_line() -> None:
 
 
 def test_a_flat_shape_has_no_middle_line() -> None:
-    # Its fill is empty, as it has no area; the line along it is ai_draw.pixel.line's (audit B5).
+    # Its fill is empty, as it has no area; the line along it is sara_draw.pixel.line's (audit B5).
     assert midline(_points(rect(0, 4, 8, 0)), 1) is None
 
 

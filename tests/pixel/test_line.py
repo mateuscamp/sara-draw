@@ -7,13 +7,14 @@ import pytest
 from hypothesis import assume, example, given
 from hypothesis import strategies as st
 
-from ai_draw.errors import ColorError
-from ai_draw.geometry.midline import distance_to_line
-from ai_draw.geometry.path import Contour, Path, Point, ellipse, polygon, rect
-from ai_draw.geometry.transform import Transform
-from ai_draw.grid.canvas import Canvas, Color
-from ai_draw.grid.rows import to_rows
-from ai_draw.pixel.defects import (
+from bench_cases import dented_circle, flower, rounded_circle, s_curve, traced
+from sara_draw.errors import ColorError
+from sara_draw.geometry.midline import distance_to_line
+from sara_draw.geometry.path import Contour, Path, Point, ellipse, polygon, rect
+from sara_draw.geometry.transform import Transform
+from sara_draw.grid.canvas import Canvas, Color
+from sara_draw.grid.rows import to_rows
+from sara_draw.pixel.defects import (
     Cells,
     abrupt_steps,
     asymmetric_cells,
@@ -23,8 +24,7 @@ from ai_draw.pixel.defects import (
     stray_cells,
     wobble,
 )
-from ai_draw.pixel.line import Cell, contour_line, line, line_cells
-from bench_cases import dented_circle, flower, rounded_circle, s_curve, traced
+from sara_draw.pixel.line import Cell, contour_line, line, line_cells
 
 INK: Color = (20, 20, 20, 255)
 LEGEND = {"#": INK}

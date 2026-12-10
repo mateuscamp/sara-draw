@@ -14,14 +14,14 @@ from pathlib import Path
 from typing import cast
 
 ROOT = Path(__file__).resolve().parents[2]
-PACKAGE = "ai_draw"
+PACKAGE = "sara_draw"
 PACKAGE_DIR = ROOT / "src" / PACKAGE
 SPDX = "# SPDX-License-Identifier: GPL-3.0-only"
 # Folders that hold no shipped source: tool caches, builds and notes/, which is local and
 # private (ADR-0004). Any other .py in the repository is source, wherever it lands (audit M9).
 _NOT_SOURCE = frozenset({"notes", "build", "dist", "out", "node_modules", "__pycache__"})
 
-# ADR-0001: the layers each layer may import. Modules right under ai_draw/ (cli.py,
+# ADR-0001: the layers each layer may import. Modules right under sara_draw/ (cli.py,
 # __init__.py) stitch the layers together and may import any of them.
 LAYER_IMPORTS: dict[str, frozenset[str]] = {
     # ADR-0005: the error family sits under every layer and imports none.
@@ -112,7 +112,7 @@ def internal_problem(layer: str, name: str) -> str | None:
 
 def import_problem(layer: str, name: str) -> str | None:
     if name.startswith("."):
-        return f"relative import {name!r}; write the absolute ai_draw.<layer> path"
+        return f"relative import {name!r}; write the absolute sara_draw.<layer> path"
     top = name.split(".", maxsplit=1)[0]
     if top == PACKAGE:
         return internal_problem(layer, name)
@@ -269,7 +269,7 @@ def attribute_uses(tree: ast.Module) -> list[tuple[str, int]]:
 
 def attribute_violations(paths: list[Path]) -> list[str]:
     return [
-        f"{where(path, line)}: {name!r} is banned; draw and enlarge in ai_draw (ADR-0002)"
+        f"{where(path, line)}: {name!r} is banned; draw and enlarge in sara_draw (ADR-0002)"
         for path in paths
         for name, line in attribute_uses(parse(path))
         if name in BANNED_ATTRIBUTES

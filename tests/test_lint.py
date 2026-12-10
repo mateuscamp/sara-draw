@@ -4,12 +4,12 @@ import re
 import numpy as np
 import pytest
 
-from ai_draw.errors import ColorError, SettingError
-from ai_draw.geometry.path import ellipse
-from ai_draw.grid.canvas import Canvas, Color
-from ai_draw.grid.rows import from_rows
-from ai_draw.lint import Finding, lint
-from ai_draw.pixel.stroke import stroke
+from sara_draw.errors import ColorError, SettingError
+from sara_draw.geometry.path import ellipse
+from sara_draw.grid.canvas import Canvas, Color
+from sara_draw.grid.rows import from_rows
+from sara_draw.lint import Finding, lint
+from sara_draw.pixel.stroke import stroke
 
 INK: Color = (30, 20, 40, 255)
 SKIN: Color = (230, 180, 140, 255)

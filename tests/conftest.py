@@ -6,7 +6,7 @@ from hypothesis import settings
 # machine's speed never decides a verdict. "explore" is for a session hunting further, with
 # --hypothesis-profile=explore; what it finds comes back as an @example.
 settings.register_profile(
-    "ai-draw", derandomize=True, database=None, deadline=None, max_examples=100
+    "sara-draw", derandomize=True, database=None, deadline=None, max_examples=100
 )
 settings.register_profile("explore", database=None, deadline=None, max_examples=2000)
 
@@ -25,4 +25,4 @@ def pytest_configure(config: pytest.Config) -> None:
     # Hypothesis's own plugin and undo the profile asked for on the command line.
     chosen: object = config.getoption("hypothesis_profile")
     if chosen is None:
-        settings.load_profile("ai-draw")
+        settings.load_profile("sara-draw")

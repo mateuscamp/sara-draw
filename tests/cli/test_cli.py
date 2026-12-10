@@ -4,15 +4,15 @@ from pathlib import Path
 
 import pytest
 
-from ai_draw import cli
-from ai_draw.cli import main
-from ai_draw.grid.canvas import Canvas
-from ai_draw.io.png import read_png, write_png
+from sara_draw import cli
+from sara_draw.cli import main
+from sara_draw.grid.canvas import Canvas
+from sara_draw.io.png import read_png, write_png
 
 SCENE = """
-from ai_draw.geometry.path import ellipse
-from ai_draw.grid.canvas import Canvas
-from ai_draw.pixel.fill import fill
+from sara_draw.geometry.path import ellipse
+from sara_draw.grid.canvas import Canvas
+from sara_draw.pixel.fill import fill
 
 
 def draw() -> Canvas:
@@ -80,7 +80,7 @@ def test_palette_lists_the_colors_in_use_and_the_near_pairs(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     source = """
-from ai_draw.grid.canvas import Canvas
+from sara_draw.grid.canvas import Canvas
 
 
 def draw() -> Canvas:
@@ -99,7 +99,7 @@ def test_lint_reports_and_fails_on_a_finding(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     source = """
-from ai_draw.grid.canvas import Canvas
+from sara_draw.grid.canvas import Canvas
 
 
 def draw() -> Canvas:
@@ -125,7 +125,7 @@ def test_lint_reads_a_png_and_passes_a_clean_one(
 # Regression (audit A4, 01/11): lint exits 0 when clean and 1 on a finding, so a bad input
 # must not look like either; it exits 2, like the other commands' scene errors.
 CLEAN_SCENE = """
-from ai_draw.grid.canvas import Canvas
+from sara_draw.grid.canvas import Canvas
 
 
 def draw() -> Canvas:
@@ -241,7 +241,15 @@ def test_version_names_the_installed_one(capsys: pytest.CaptureFixture[str]) -> 
     with pytest.raises(SystemExit) as exit_:
         _ = main(["--version"])
     assert exit_.value.code == 0
-    assert capsys.readouterr().out == f"ai-draw {metadata.version('ai-draw')}\n"
+    assert capsys.readouterr().out == f"sara-draw {metadata.version('sara-draw')}\n"
+
+
+def test_the_installed_command_is_sara_draw() -> None:
+    # ADR-0011: one name for the distribution, the import and the command, with no ai-draw alias.
+    commands = metadata.distribution("sara-draw").entry_points.select(group="console_scripts")
+    assert {(command.name, command.value) for command in commands} == {
+        ("sara-draw", "sara_draw.cli:main")
+    }
 
 
 def test_palette_with_a_negative_near_exits_2_before_listing(
@@ -290,4 +298,4 @@ def test_version_says_when_the_package_is_not_installed(
     monkeypatch.setattr(metadata, "version", _not_installed)
     with pytest.raises(SystemExit):
         _ = main(["--version"])
-    assert capsys.readouterr().out == "ai-draw (not installed)\n"
+    assert capsys.readouterr().out == "sara-draw (not installed)\n"

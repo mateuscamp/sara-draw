@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-only
-from ai_draw.grid.canvas import Color
-from ai_draw.grid.rows import from_rows
-from ai_draw.pixel.across import Cells, across_runs, chains, run_lengths, runs_of
-from ai_draw.pixel.defects import cells_of
+from sara_draw.grid.canvas import Color
+from sara_draw.grid.rows import from_rows
+from sara_draw.pixel.across import Cells, across_runs, chains, run_lengths, runs_of
+from sara_draw.pixel.defects import cells_of
 
 INK: Color = (20, 20, 20, 255)
 

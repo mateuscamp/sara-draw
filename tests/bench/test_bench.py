@@ -6,8 +6,8 @@ from typing import cast
 
 import pytest
 
-from ai_draw.geometry import path as drawn
 from bench_cases import Score, differences, measure, traced, worse
+from sara_draw.geometry import path as drawn
 
 SCORE = Path(__file__).with_name("score.json")
 UPDATE_HINT = "if it only got better: uv run pytest tests/bench --update-score"

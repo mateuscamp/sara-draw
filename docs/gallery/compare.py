@@ -1,17 +1,17 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """The README's picture: four shapes (columns) drawn four ways (rows).
 
-Rows, top to bottom: skimage.draw, raw raster, ai-draw pixel, ai-draw smooth. Columns: a
+Rows, top to bottom: skimage.draw, raw raster, sara-draw pixel, sara-draw smooth. Columns: a
 one-pixel circle, a one-pixel 1:2 line, a two-pixel wave and an even-odd star::
 
-    uv run ai-draw render docs/gallery/compare.py --scale 4
+    uv run sara-draw render docs/gallery/compare.py --scale 4
 """
 
 from collections.abc import Callable
 
 from scores import BACK, ENGINES, Engine, blank, circle, line, star, wave
 
-from ai_draw.grid.canvas import Canvas
+from sara_draw.grid.canvas import Canvas
 
 GAP = 4
 ROW_HEIGHT = 32

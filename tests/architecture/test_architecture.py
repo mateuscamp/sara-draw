@@ -42,7 +42,7 @@ if TYPE_CHECKING:
 
 def test_import_rule_flags_layer_crossing(tmp_path: Path) -> None:
     package_dir = make_package(
-        tmp_path, {"geometry/path.py": "import ai_draw.grid.canvas\n", "grid/canvas.py": ""}
+        tmp_path, {"geometry/path.py": "import sara_draw.grid.canvas\n", "grid/canvas.py": ""}
     )
     violations = import_violations(package_dir)
     assert len(violations) == 1
@@ -78,9 +78,11 @@ def test_import_rule_accepts_allowed_imports(tmp_path: Path) -> None:
     package_dir = make_package(
         tmp_path,
         {
-            "pixel/fill.py": "import math\nimport numpy as np\nfrom ai_draw.geometry import path\n",
-            "io/png.py": "from PIL import Image\nimport ai_draw.grid.canvas\n",
-            "cli.py": "from __future__ import annotations\nimport ai_draw.io.png\n",
+            "pixel/fill.py": (
+                "import math\nimport numpy as np\nfrom sara_draw.geometry import path\n"
+            ),
+            "io/png.py": "from PIL import Image\nimport sara_draw.grid.canvas\n",
+            "cli.py": "from __future__ import annotations\nimport sara_draw.io.png\n",
         },
     )
     assert import_violations(package_dir) == []
@@ -94,13 +96,13 @@ def test_cycle_rule_flags_cycle(tmp_path: Path) -> None:
     package_dir = make_package(
         tmp_path,
         {
-            "grid/canvas.py": "import ai_draw.grid.rows\n",
-            "grid/rows.py": "import ai_draw.grid.canvas\n",
+            "grid/canvas.py": "import sara_draw.grid.rows\n",
+            "grid/rows.py": "import sara_draw.grid.canvas\n",
         },
     )
     violations = cycle_violations(package_dir)
     assert len(violations) == 1
-    assert "ai_draw.grid.canvas" in violations[0]
+    assert "sara_draw.grid.canvas" in violations[0]
 
 
 def test_package_has_no_import_cycle() -> None:
@@ -177,22 +179,22 @@ def test_every_layer_may_import_errors(tmp_path: Path) -> None:
         tmp_path,
         {
             "errors/__init__.py": "",
-            "pixel/fill.py": "from ai_draw.errors import SettingError\n",
-            "grid/canvas.py": "import ai_draw.errors\n",
+            "pixel/fill.py": "from sara_draw.errors import SettingError\n",
+            "grid/canvas.py": "import sara_draw.errors\n",
         },
     )
     assert import_violations(package_dir) == []
 
 
 def test_errors_imports_no_other_layer(tmp_path: Path) -> None:
-    package_dir = make_package(tmp_path, {"errors/__init__.py": "import ai_draw.grid.canvas\n"})
+    package_dir = make_package(tmp_path, {"errors/__init__.py": "import sara_draw.grid.canvas\n"})
     violations = import_violations(package_dir)
     assert len(violations) == 1
-    assert "imports 'ai_draw.grid.canvas'" in violations[0]
+    assert "imports 'sara_draw.grid.canvas'" in violations[0]
 
 
 @pytest.mark.parametrize(
-    "name", ["pyrightconfig.json", "pytest.ini", "src/ai_draw/pixel/.ruff.toml"]
+    "name", ["pyrightconfig.json", "pytest.ini", "src/sara_draw/pixel/.ruff.toml"]
 )
 def test_stray_tool_config_is_flagged(tmp_path: Path, name: str) -> None:
     planted = tmp_path / name

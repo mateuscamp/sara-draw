@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
-from ai_draw.pixel.steps import Cell, even_out_steps
+from sara_draw.pixel.steps import Cell, even_out_steps
 
 # rows "####....", "....#...", ".....##.", ".......#": steps of 4, 1, 2, 1 cells
 JAGGED: list[Cell] = [(0, 0), (1, 0), (2, 0), (3, 0), (4, 1), (5, 2), (6, 2), (7, 3)]

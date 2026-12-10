@@ -4,9 +4,9 @@ from pathlib import Path
 
 import pytest
 
-from ai_draw.grid.palette import Palette
-from ai_draw.io.scene import load_scene
-from ai_draw.lint import lint
+from sara_draw.grid.palette import Palette
+from sara_draw.io.scene import load_scene
+from sara_draw.lint import lint
 
 ROOT = Path(__file__).resolve().parents[2] / "examples"
 PIXEL = sorted((ROOT / "pixel").glob("*.py"))

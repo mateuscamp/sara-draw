@@ -5,10 +5,10 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from ai_draw.geometry.path import Path, Point, polygon, rect
-from ai_draw.smooth.coverage import coverage
 from bench_cases import heart
 from freetype_oracle import freetype_coverage
+from sara_draw.geometry.path import Path, Point, polygon, rect
+from sara_draw.smooth.coverage import coverage
 
 # The reference returns coverage in steps of 1/255: closer than one step is a match.
 ONE_STEP = 1 / 255

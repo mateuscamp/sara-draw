@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
-from ai_draw.pixel.runs import Stretch, slope
+from sara_draw.pixel.runs import Stretch, slope
 
 RIGHT, DOWN, LEFT = (1, 0), (0, 1), (-1, 0)
 

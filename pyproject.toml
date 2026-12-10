@@ -1,5 +1,5 @@
 [project]
-name = "ai-draw"
+name = "sara-draw"
 version = "0.0.0"
 description = "Vector drawing for Python with two outputs: smooth antialiasing and rule-abiding pixel art."
 readme = "README.md"
@@ -13,7 +13,7 @@ dependencies = ["numpy>=2.1", "pillow>=11"]
 Repository = "https://github.com/mateuscamp/sara-draw"
 
 [project.scripts]
-ai-draw = "ai_draw.cli:main"
+sara-draw = "sara_draw.cli:main"
 
 [dependency-groups]
 dev = [
@@ -61,7 +61,7 @@ ban-relative-imports = "all" # AGENTS.md: imports are absolute
 "os.getenvb".msg = "Só o config.py lê o ambiente; o resto recebe o objeto de config."
 
 [tool.ruff.lint.per-file-ignores]
-"examples/**" = ["INP001"] # examples are scripts run by ai-draw, not a package
+"examples/**" = ["INP001"] # examples are scripts run by sara-draw, not a package
 "docs/gallery/**" = ["INP001", "T201"] # scripts that build the README's picture and table
 "tests/**" = [
     "S101",   # assert is how pytest checks

@@ -6,19 +6,19 @@ import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from ai_draw.io.live import LiveSession, run
-from ai_draw.io.live import _forget_siblings as forget_siblings  # pyright: ignore[reportPrivateUsage]  # motivo: the rule that keeps ai_draw loaded has no public door
-from ai_draw.io.png import read_png
+from sara_draw.io.live import LiveSession, run
+from sara_draw.io.live import _forget_siblings as forget_siblings  # pyright: ignore[reportPrivateUsage]  # motivo: the rule that keeps sara_draw loaded has no public door
+from sara_draw.io.png import read_png
 
 if TYPE_CHECKING:
     import pytest
 
-    from ai_draw.grid.canvas import Color
+    from sara_draw.grid.canvas import Color
 
 RED: Color = (255, 0, 0, 255)
 BLUE: Color = (0, 0, 255, 255)
 SCENE = """
-from ai_draw.grid.canvas import Canvas
+from sara_draw.grid.canvas import Canvas
 
 
 def draw() -> Canvas:
@@ -89,7 +89,7 @@ def test_scene_imports_its_sibling_modules_and_sees_their_edits(tmp_path: Path) 
     _ = tint.write_text(f"COLOR = {RED}\n", encoding="utf-8")
     scene = tmp_path / "scene.py"
     source = SCENE.replace("{color}", "COLOR").replace(
-        "from ai", "from tint_for_live_test import COLOR\nfrom ai"
+        "from sara", "from tint_for_live_test import COLOR\nfrom sara"
     )
     _ = scene.write_text(source, encoding="utf-8")
     session = LiveSession(scene, tmp_path / "live.png", also=[tint])
@@ -104,7 +104,7 @@ def test_scene_imports_its_sibling_modules_and_sees_their_edits(tmp_path: Path) 
 def scene_using(tmp_path: Path, module: str) -> Path:
     scene = tmp_path / "scene.py"
     source = SCENE.replace("{color}", "COLOR").replace(
-        "from ai", f"from {module} import COLOR\nfrom ai"
+        "from sara", f"from {module} import COLOR\nfrom sara"
     )
     _ = scene.write_text(source, encoding="utf-8")
     return scene
@@ -220,10 +220,10 @@ def test_a_bytecode_cache_it_cannot_delete_does_not_end_the_session(
     assert result.drew, result.message
 
 
-def test_a_scene_next_to_the_package_keeps_ai_draw_loaded() -> None:
-    # Regression (review of M6, 01/11): from src/, ai_draw/ is a sibling folder, and forgetting
+def test_a_scene_next_to_the_package_keeps_sara_draw_loaded() -> None:
+    # Regression (review of M6, 01/11): from src/, sara_draw/ is a sibling folder, and forgetting
     # it gave the scene a second Canvas class: "draw() returned Canvas, expected a Canvas".
-    package = sys.modules["ai_draw.grid.canvas"]
+    package = sys.modules["sara_draw.grid.canvas"]
     source_folder = Path(package.__file__ or "").resolve().parents[2]
     forget_siblings(source_folder)
-    assert sys.modules.get("ai_draw.grid.canvas") is package
+    assert sys.modules.get("sara_draw.grid.canvas") is package

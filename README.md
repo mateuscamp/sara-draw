@@ -1,4 +1,4 @@
-# ai-draw
+# sara-draw
 
 Vector drawing for Python with two outputs from the same paths: **pixel art** that keeps the
 pixel artist's rules, and **smooth**, antialiased art.
@@ -6,22 +6,22 @@ pixel artist's rules, and **smooth**, antialiased art.
 ![The same four shapes drawn four ways](docs/gallery/compare.png)
 
 *Rows, top to bottom: `skimage.draw`, a raw raster (the vector outline sampled at pixel
-centers, no rules), ai-draw pixel, ai-draw smooth. Columns: a 1-px circle, a 1-px 1:2 line, a
+centers, no rules), sara-draw pixel, sara-draw smooth. Columns: a 1-px circle, a 1-px 1:2 line, a
 2-px wave, an even-odd star. Shown 4 times larger.*
 
 ## Why
 
 Rasterizing vectors at low resolution, every pixel all or nothing, produces what pixel
 artists spend their time fixing: L corners that make a line look doubled, steps out of order,
-strokes that swell and thin, loose pixels, thin tips that break off. ai-draw's pixel output
+strokes that swell and thin, loose pixels, thin tips that break off. sara-draw's pixel output
 draws the same paths and keeps those rules. Its smooth output gives each pixel the exact
 share of its area inside the shape.
 
 Each rule is a detector that counts its violations
-([`ai_draw.pixel.defects`](src/ai_draw/pixel/defects.py)); 0 is clean. A fixed bench measures
+([`sara_draw.pixel.defects`](src/sara_draw/pixel/defects.py)); 0 is clean. A fixed bench measures
 the rasterizer with them, and its score can only go down. On the bench shapes today:
 
-| shape | check | skimage.draw | raw raster | ai-draw pixel |
+| shape | check | skimage.draw | raw raster | sara-draw pixel |
 |---|---|---:|---:|---:|
 | 1-px circles, r 3-16 | L corners | 8 | 168 | 0 |
 | 1-px circles, r 3-16 | wobble | 40 | 80 | 0 |
@@ -52,11 +52,11 @@ Python 3.11 or newer; it needs numpy and Pillow.
 ```python
 from pathlib import Path
 
-from ai_draw.geometry.path import ellipse
-from ai_draw.grid.canvas import Canvas
-from ai_draw.io.png import write_png
-from ai_draw.pixel.stroke import stroke as pixel_stroke
-from ai_draw.smooth.stroke import stroke as smooth_stroke
+from sara_draw.geometry.path import ellipse
+from sara_draw.grid.canvas import Canvas
+from sara_draw.io.png import write_png
+from sara_draw.pixel.stroke import stroke as pixel_stroke
+from sara_draw.smooth.stroke import stroke as smooth_stroke
 
 ring = ellipse(16, 16, 12)
 cream = (240, 230, 210, 255)
@@ -73,12 +73,12 @@ write_png(smooth.enlarged(8), Path("ring_smooth.png"))
 A scene is a Python file with a `draw()` that returns a `Canvas`; the command line runs it:
 
 ```bash
-ai-draw render examples/pixel/coin.py --scale 10
-ai-draw watch examples/pixel/potion.py --scale 10
-ai-draw palette examples/pixel/coin.py --near 10
-ai-draw lint sprite.png --line '#26202e'
-ai-draw lint sprite_x8.png --scale 8
-ai-draw --version
+sara-draw render examples/pixel/coin.py --scale 10
+sara-draw watch examples/pixel/potion.py --scale 10
+sara-draw palette examples/pixel/coin.py --near 10
+sara-draw lint sprite.png --line '#26202e'
+sara-draw lint sprite_x8.png --scale 8
+sara-draw --version
 ```
 
 The scenes in `examples/` come with the repository, not with the installed package: clone it
@@ -86,7 +86,7 @@ to run them, or point the commands at a scene of your own.
 
 `watch` redraws on every save and shows the picture in [imv](https://sr.ht/~exec64/imv/);
 with `--no-viewer` it only rewrites the PNG. `lint` counts pixel-art defects in any PNG, drawn
-by hand, by an AI or by ai-draw, and exits with 1 when it finds one, so it can guard a build.
+by hand, by an AI or by sara-draw, and exits with 1 when it finds one, so it can guard a build.
 It reads one pixel of the file as one pixel of the art: a picture enlarged 8 times reads as
 lines 8 pixels thick, so lint it with `--scale 8`, which reads each 8x8 block as one pixel and
 refuses a picture that is not such an enlargement.
@@ -114,13 +114,13 @@ refuses a picture that is not such an enlargement.
 - Below about 20 pixels no rule replaces choosing pixel by pixel; draw that detail as a
   character map, as in [`examples/pixel/potion.py`](examples/pixel/potion.py).
 - Very narrow ellipses, and circles of radius 4 and 5 centered on a pixel corner, keep a run
-  more than twice the next (`ai_draw.pixel.defects.abrupt_steps`): their corners have a
+  more than twice the next (`sara_draw.pixel.defects.abrupt_steps`): their corners have a
   single pixel between two runs, and passing cells into it would make an L corner.
 - Steps in order cost a one-pixel line its exact place, more the wider the circle and by where
   its center falls: at radius 100, 1.4 pixels with the center on a pixel corner and 1.7 a quarter
   pixel off; from radius 69 some circles pass 1.5, and at radius 120 up to 2.4. An S curve
   strays by up to 2.5, where evening out an abrupt step moves the line.
-  `ai_draw.pixel.defects.stray_cells` counts the cells over 1.5 pixels away.
+  `sara_draw.pixel.defects.stray_cells` counts the cells over 1.5 pixels away.
 - Drawn in a mirror, a line is not always the mirror image of the first: 67 of 300 random cubics
   and 172 of 300 convex polygons differ, by 12 to 14 pixels on average. Circles and ellipses come
   out mirrored, and so do closed curves that change their way, like flowers and beans, drawn as
@@ -152,10 +152,10 @@ refuses a picture that is not such an enlargement.
   band of about 0.7 px or more is not thin all along and is sampled at pixel centers: of 600
   such U shapes with bands from 0.2 to 0.9 px, 23 doubled a stretch and 1 filled as nothing,
   all among the 168 with a band that wide. Stroke the middle of such a shape with
-  `ai_draw.pixel.stroke` instead.
+  `sara_draw.pixel.stroke` instead.
 - `lint` counts L corners only on a line one pixel wide: the rule is that line's, and a clean
   stroke two pixels wide has them too, 48 on the ring of "Use" above. With `--width 2` or more
-  it counts edge bumps in their place (`ai_draw.pixel.defects.edge_bumps`): where the width of
+  it counts edge bumps in their place (`sara_draw.pixel.defects.edge_bumps`): where the width of
   the stroke grows and is back after two lines, up to as many as the stroke is wide. That is a
   bump one pixel high on an edge, or one edge stepping before the other. A stretch near the
   diagonal is not read: a run of cells planted against the edge of a clean line is counted in
