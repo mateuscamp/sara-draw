@@ -260,6 +260,7 @@ LONG_BUMPED_BAR = frozenset((x, y) for x in range(300) for y in range(1, 4)) | {
     [
         (thickness_defects, cells("######", "######"), np.uint8(255), 255),
         (edge_bumps, LONG_BUMPED_BAR, np.int8(127), 127),
+        (wobble, cells("###", "##.", "###", "##.", "###"), np.uint8(255), 255),
     ],
 )
 def test_a_small_numpy_width_counts_as_the_python_int_it_holds(

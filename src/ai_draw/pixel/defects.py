@@ -196,9 +196,11 @@ def wobble(cells: Cells, width: int) -> int:
     if width < 1:
         message = f"width={width!r}, expected an integer >= 1"
         raise SettingError(message)
+    # A numpy width would wrap around at width + 1 (audit N1); index, not int: 2.5 is no width.
+    size = operator.index(width)
     total = 0
     for by_rows in (True, False):
-        for chain in chains(across_runs(cells, by_rows=by_rows, longest=width + 1)):
+        for chain in chains(across_runs(cells, by_rows=by_rows, longest=size + 1)):
             total += _bumps([run for _, run in chain])
     return total
 
