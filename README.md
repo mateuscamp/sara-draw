@@ -47,6 +47,11 @@ pip install git+https://github.com/mateuscamp/sara-draw@v0.1.0
 
 Drop `@v0.1.0` for the latest commit on `main`.
 
+Projects using `sara-draw` should pin a release tag (`@vX.Y.Z`). While in `0.x`, patch releases
+(`v0.Y.Z`) keep rendered pixels identical and never tighten `lint` checks; pixel changes, stricter
+`lint` checks, new features, and API changes go in minor releases (`v0.Y.0`). See
+[CHANGELOG.md](CHANGELOG.md) for `[pixels]`, `[lint]`, and `[api]` impact notes before upgrading.
+
 Python 3.11 or newer; it needs numpy and Pillow.
 
 ## Use

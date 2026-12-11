@@ -150,3 +150,24 @@ docs/adr/
   nunca abaixo de high, com o nível explícito. `ultra` só o Mateus dispara. A `/code-audit`
   confere cada achado.
 - Achado só se corrige com o sim do Mateus.
+
+## Versionamento, releases e demandas externas (ADR-0012)
+
+- **SemVer estrito em `0.x`:**
+  - *Patch* (`v0.Y.Z`): apenas crash/exceção, erro de CLI/IO sem alterar pixels, remoção de falso
+    positivo no `lint` (nunca endurecimento) e melhoria interna pixel-a-pixel idêntica sem quebra de API.
+  - *Minor* (`v0.Y.0`): qualquer mudança que possa alterar pixels de cenas existentes (mesmo
+    corrigindo defeito ou baixando `score.json`), endurecimento do `lint`, recurso novo ou mudança de API.
+  - Tags publicadas (`vX.Y.Z`) são imutáveis; `v1.0.0` depende de decisão explícita do Mateus.
+- **Changelog e marcadores:** registre mudanças visíveis ao consumidor em `CHANGELOG.md`
+  (`## [Unreleased]`) com `[pixels]`, `[lint]` e `[api]`, repetidos na tag anotada e na GitHub Release.
+- **Demanda de projeto consumidor:** entre sempre traduzida em reprodutor mínimo genérico (sem nome,
+  asset, paleta, constante ou caminho privado — ADR-0004), seguindo TDD, `score.json`,
+  `make check` e revisão/auditoria (ADR-0007).
+- **Checklist de release (cortar tag/push só com sim explícito do Mateus):**
+  1. Classificar *patch* vs *minor* pelo acumulado em `[Unreleased]` (na dúvida sobre pixel ou endurecimento do `lint`, *minor*).
+  2. Atualizar `version` em `pyproject.toml` e em `uv.lock` (mantendo o formato do `uv 0.11.9` do CI; conferir com `uv lock --check`).
+  3. Se rasterização ou bancada mudou, regerar `docs/gallery/compare.png` e atualizar a tabela no `README.md`.
+  4. Atualizar a tag `@vX.Y.Z` no `README.md` e fechar `[Unreleased]` em `[X.Y.Z] - YYYY-MM-DD` no `CHANGELOG.md`.
+  5. Rodar `make check`, depois `uv sync` e conferir `uv run sara-draw --version`.
+  6. Só após o sim do Mateus: commit `chore: versão X.Y.Z`, tag anotada `git tag -a vX.Y.Z -m "..."` e push/release.
